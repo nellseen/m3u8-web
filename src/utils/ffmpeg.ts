@@ -1,0 +1,485 @@
+import { spawn, execSync } from 'child_process';
+import fs from 'fs';
+import path from 'path';
+import { getFfmpegPath, getFfprobePath } from './system.ts';
+import { logger } from '../logger.ts';
+import { buildPropagatedHeaders } from './header-propagator.ts';
+
+export interface MediaMetadata {
+  duration?: number;
+  width?: number;
+  height?: number;
+  videoCodec?: string;
+  audioCodec?: string;
+  sizeBytes?: number;
+  fps?: number;
+  bitrate?: number;
+  hasAudio?: boolean;
+  hasVideo?: boolean;
+  container?: string;
+}
+
+export interface MediaValidationResult {
+  valid: boolean;
+  meta: MediaMetadata;
+  error?: string;
+}
+
+/**
+ * Probes media file using ffprobe with fallback to ffmpeg stderr inspection.
+ */
+export async function probeMedia(filePath: string): Promise<MediaMetadata> {
+  const meta: MediaMetadata = {};
+  try {
+    if (fs.existsSync(filePath)) {
+      const stats = fs.statSync(filePath);
+      meta.sizeBytes = stats.size;
+    }
+  } catch {
+    // Ignore stat error
+  }
+
+  const ffprobeBin = getFfprobePath();
+
+  try {
+    const ffprobeCmd = `"${ffprobeBin}" -v quiet -print_format json -show_format -show_streams "${filePath}"`;
+    const output = execSync(ffprobeCmd, { encoding: 'utf8', timeout: 15000 });
+    const data = JSON.parse(output);
+
+    if (data.format) {
+      if (data.format.duration) {
+        meta.duration = parseFloat(data.format.duration);
+      }
+      if (data.format.bit_rate) {
+        meta.bitrate = parseInt(data.format.bit_rate, 10);
+      }
+      if (data.format.format_name) {
+        meta.container = data.format.format_name;
+      }
+    }
+
+    const videoStream = data.streams?.find((s: any) => s.codec_type === 'video');
+    if (videoStream) {
+      meta.hasVideo = true;
+      meta.width = videoStream.width;
+      meta.height = videoStream.height;
+      meta.videoCodec = videoStream.codec_name;
+      if (!meta.duration && videoStream.duration) {
+        meta.duration = parseFloat(videoStream.duration);
+      }
+      if (videoStream.r_frame_rate) {
+        const [num, den] = videoStream.r_frame_rate.split('/').map(Number);
+        if (num && den) {
+          meta.fps = Math.round(num / den);
+        }
+      }
+    }
+
+    const audioStream = data.streams?.find((s: any) => s.codec_type === 'audio');
+    if (audioStream) {
+      meta.hasAudio = true;
+      meta.audioCodec = audioStream.codec_name;
+    }
+  } catch {
+    // Fallback: inspect ffmpeg stderr
+    try {
+      const ffmpegBin = getFfmpegPath();
+      execSync(`"${ffmpegBin}" -i "${filePath}"`, {
+        stdio: ['ignore', 'ignore', 'pipe'],
+        encoding: 'utf8',
+        timeout: 10000,
+      });
+    } catch (err: any) {
+      const stderr = err.stderr || '';
+      const durMatch = stderr.match(/Duration:\s*(\d+):(\d+):(\d+\.\d+)/);
+      if (durMatch) {
+        const hrs = parseInt(durMatch[1], 10);
+        const mins = parseInt(durMatch[2], 10);
+        const secs = parseFloat(durMatch[3]);
+        meta.duration = hrs * 3600 + mins * 60 + secs;
+      }
+      const resMatch = stderr.match(/Video:.*?,\s*(\d{2,5})x(\d{2,5})/);
+      if (resMatch) {
+        meta.hasVideo = true;
+        meta.width = parseInt(resMatch[1], 10);
+        meta.height = parseInt(resMatch[2], 10);
+      }
+      if (stderr.includes('Audio:')) {
+        meta.hasAudio = true;
+      }
+    }
+  }
+
+  return meta;
+}
+
+/**
+ * Validates that the downloaded file is a genuine, playable video with valid streams.
+ * If requireAudio is true, checks that audio track is present.
+ */
+export async function validateMediaFile(
+  filePath: string,
+  options?: { requireAudio?: boolean }
+): Promise<MediaValidationResult> {
+  if (!fs.existsSync(filePath)) {
+    return {
+      valid: false,
+      meta: {},
+      error: 'File does not exist on disk',
+    };
+  }
+
+  const stat = fs.statSync(filePath);
+  if (stat.size < 1024) {
+    return {
+      valid: false,
+      meta: { sizeBytes: stat.size },
+      error: `File is too small or truncated (${stat.size} bytes)`,
+    };
+  }
+
+  const meta = await probeMedia(filePath);
+
+  if (!meta.hasVideo && !meta.width) {
+    return {
+      valid: false,
+      meta,
+      error: 'No valid video stream detected in container',
+    };
+  }
+
+  if (options?.requireAudio && !meta.hasAudio) {
+    return {
+      valid: false,
+      meta,
+      error: 'Audio stream missing from media file (hasAudio=false)',
+    };
+  }
+
+  return {
+    valid: true,
+    meta,
+  };
+}
+
+/**
+ * Determines whether a media stream can be copied/remuxed directly without re-encoding.
+ * Strictly avoids any downscaling or transcoding. All resolutions (360p, 720p, 1080p, 1440p, 4K, etc.)
+ * are preserved natively.
+ */
+export function isCompatibleForCopy(meta: MediaMetadata): boolean {
+  if (!meta.hasVideo) return false;
+  return true;
+}
+
+/**
+ * Prepares video for Telegram using PURE STREAM COPY (-c copy).
+ * Transcoding, re-encoding, and downscaling (e.g. 1080p -> 720p) are completely eliminated.
+ * Preserves the exact source resolution and codecs natively without touching video frames.
+ */
+export async function enforceMax720p(
+  inputPath: string,
+  outputPath: string,
+  onProgress?: (progressText: string, percent?: number) => void
+): Promise<{ outputPath: string; meta: MediaMetadata; processingMode: 'copy_remux' }> {
+  const initialMeta = await probeMedia(inputPath);
+  const height = initialMeta.height || 0;
+  const width = initialMeta.width || 0;
+
+  onProgress?.(`⚙️ Preserving native source resolution (${width}x${height}, direct stream copy)...`, 85);
+  logger.info(`[FFmpeg] Processing video with native resolution (${width}x${height}). Direct stream copy only (no downscale, no transcode).`);
+
+  // Fast stream copy remux to Telegram MP4 (-c copy -movflags +faststart)
+  await remuxToTelegramMp4(inputPath, outputPath, text => {
+    onProgress?.(text, 88);
+  });
+
+  const finalMeta = await probeMedia(outputPath);
+  return { outputPath, meta: finalMeta, processingMode: 'copy_remux' };
+}
+
+/**
+ * Normalizes an image file (downloaded or generated) to Telegram-compliant JPEG format:
+ * - Dimensions: video-matched aspect ratio, with each side capped at 320px
+ * - File size: strictly < 200 KB (Telegram thumb limit)
+ * - Format: JPEG (.jpg)
+ */
+export async function normalizeTelegramThumbnail(
+  rawImagePath: string,
+  normalizedPath: string,
+  targetWidth = 320,
+  targetHeight = 180
+): Promise<boolean> {
+  const ffmpegBin = getFfmpegPath();
+  try {
+    if (!fs.existsSync(rawImagePath)) return false;
+    const stat = fs.statSync(rawImagePath);
+    if (stat.size < 50) return false;
+
+    // Use FFmpeg to transcode to standard progressive/baseline JPEG with max dimension 320px
+    await new Promise<boolean>((resolve) => {
+      const proc = spawn(
+        ffmpegBin,
+        [
+          '-y',
+          '-i',
+          rawImagePath,
+          '-vf',
+          `scale=${targetWidth}:${targetHeight}:force_original_aspect_ratio=decrease,pad=${targetWidth}:${targetHeight}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1`,
+          '-q:v',
+          '4',
+          normalizedPath,
+        ],
+        { stdio: 'ignore' }
+      );
+
+      proc.on('close', code => {
+        resolve(code === 0 && fs.existsSync(normalizedPath) && fs.statSync(normalizedPath).size > 100);
+      });
+      proc.on('error', () => resolve(false));
+    });
+
+    if (fs.existsSync(normalizedPath)) {
+      const normStat = fs.statSync(normalizedPath);
+      // Telegram requires thumbnail under 200KB. Scale=320 with q:v=4 is usually 10-35KB.
+      if (normStat.size > 0 && normStat.size < 200 * 1024) {
+        return true;
+      }
+    }
+  } catch (err: any) {
+    logger.warn(`normalizeTelegramThumbnail error: ${err.message || err}`);
+  }
+  return false;
+}
+
+/**
+ * Helper to download an external image URL and normalize to Telegram thumbnail
+ */
+async function downloadAndNormalizeImage(
+  imageUrl: string,
+  outputPath: string,
+  targetWidth: number,
+  targetHeight: number,
+  headers?: Record<string, string>,
+  cookies?: string,
+  sourcePageUrl?: string
+): Promise<string | undefined> {
+  if (!imageUrl || !imageUrl.startsWith('http')) return undefined;
+
+  const rawTemp = `${outputPath}.raw_download`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    logger.info(`[Thumbnail] Downloading external image candidate: ${imageUrl}`);
+    const requestHeaders = buildPropagatedHeaders(headers, cookies, {
+      targetUrl: imageUrl,
+      sourceUrl: sourcePageUrl,
+      defaultUserAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+    });
+    requestHeaders.Accept = 'image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8';
+    const res = await fetch(imageUrl, {
+      signal: controller.signal,
+      headers: requestHeaders,
+    });
+
+    if (res.ok) {
+      const buffer = Buffer.from(await res.arrayBuffer());
+      if (buffer.length > 200) {
+        fs.writeFileSync(rawTemp, buffer);
+        const normalized = await normalizeTelegramThumbnail(rawTemp, outputPath, targetWidth, targetHeight);
+        try { fs.unlinkSync(rawTemp); } catch {}
+        if (normalized && fs.existsSync(outputPath)) {
+          return outputPath;
+        }
+      }
+    }
+  } catch (err: any) {
+    logger.debug(`[Thumbnail] Download failed for candidate ${imageUrl}: ${err.message}`);
+  } finally {
+    clearTimeout(timer);
+    try { if (fs.existsSync(rawTemp)) fs.unlinkSync(rawTemp); } catch {}
+  }
+
+  return undefined;
+}
+
+/**
+ * Generates frame directly from video at specific timestamp using FFmpeg
+ */
+export async function captureVideoFrame(
+  videoPath: string,
+  outputPath: string,
+  timestampStr: string,
+  targetWidth = 320,
+  targetHeight = 180
+): Promise<boolean> {
+  const ffmpegBin = getFfmpegPath();
+  return new Promise<boolean>(resolve => {
+    const proc = spawn(
+      ffmpegBin,
+      [
+        '-y',
+        '-ss',
+        timestampStr,
+        '-i',
+        videoPath,
+        '-vframes',
+        '1',
+        '-q:v',
+        '3',
+        '-vf',
+        `scale=${targetWidth}:${targetHeight}:force_original_aspect_ratio=decrease,pad=${targetWidth}:${targetHeight}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1`,
+        outputPath,
+      ],
+      { stdio: 'ignore' }
+    );
+
+    proc.on('close', code => {
+      resolve(code === 0 && fs.existsSync(outputPath) && fs.statSync(outputPath).size > 100);
+    });
+
+    proc.on('error', () => resolve(false));
+  });
+}
+
+/**
+ * Resolves Thumbnail according to strict priority requirements:
+ * 1. Thumbnail source (video poster, direct player source image)
+ * 2. OpenGraph image (og:image, twitter:image)
+ * 3. Extractor thumbnail (yt-dlp, streamlink, json-ld)
+ * 4. Generate frame from video using FFmpeg (25s or safe fraction, with 0.5s fallback)
+ *
+ * Guarantees:
+ * - Format strictly compatible with Telegram (JPEG, video aspect ratio, <= 320px per side, < 200KB)
+ * - Safe sizes that will not cause upload failure
+ * - Non-fatal: if all thumbnail attempts fail, returns undefined rather than failing video upload
+ */
+export async function resolveVideoThumbnail(options: {
+  videoPath: string;
+  outputPath: string;
+  duration?: number;
+  videoWidth?: number;
+  videoHeight?: number;
+  sourceThumbnail?: string;
+  ogImage?: string;
+  extractorThumbnail?: string;
+  thumbnailCandidates?: string[];
+  headers?: Record<string, string>;
+  cookies?: string;
+  sourcePageUrl?: string;
+}): Promise<string | undefined> {
+  const { videoPath, outputPath, duration, videoWidth, videoHeight, sourceThumbnail, ogImage, extractorThumbnail, thumbnailCandidates, headers, cookies, sourcePageUrl } = options;
+
+  // Match the actual video orientation while keeping Telegram's 320px limit.
+  const aspectRatio = videoWidth && videoHeight && videoWidth > 0 && videoHeight > 0 ? videoWidth / videoHeight : 16 / 9;
+  const evenDimension = (value: number) => Math.max(2, Math.min(320, Math.round(value / 2) * 2));
+  const thumbWidth = aspectRatio >= 1 ? 320 : evenDimension(320 * aspectRatio);
+  const thumbHeight = aspectRatio >= 1 ? evenDimension(320 / aspectRatio) : 320;
+
+  logger.info('[Thumbnail] Resolving thumbnail with strict priority: 1.Source -> 2.OG -> 3.Extractor -> 4.FFmpeg');
+
+  // Try source/player, OpenGraph/Twitter, and structured-data candidates in order.
+  const candidates = Array.from(new Set([
+    ...(thumbnailCandidates || []),
+    sourceThumbnail,
+    ogImage,
+    extractorThumbnail,
+  ].filter((url): url is string => Boolean(url))));
+  for (const candidate of candidates) {
+    const res = await downloadAndNormalizeImage(
+      candidate,
+      outputPath,
+      thumbWidth,
+      thumbHeight,
+      headers,
+      cookies,
+      sourcePageUrl
+    );
+    if (res) return res;
+  }
+
+  // Priority 4: Generate frame from video using FFmpeg
+  if (fs.existsSync(videoPath)) {
+    // 4a. Calculate timestamp around 25th second (or 25% if shorter than 25s)
+    let timestamp = '00:00:25.000';
+    if (duration && duration < 25) {
+      const safeSec = Math.max(0.5, Math.min(duration - 0.5, duration * 0.25));
+      const mins = Math.floor(safeSec / 60);
+      const secs = (safeSec % 60).toFixed(3);
+      timestamp = `00:${mins.toString().padStart(2, '0')}:${secs.padStart(6, '0')}`;
+    }
+
+    logger.info(`[Thumbnail] Generating frame from video at ${timestamp} (duration: ${duration || 'unknown'}s)...`);
+    const frameSuccess = await captureVideoFrame(videoPath, outputPath, timestamp, thumbWidth, thumbHeight);
+    if (frameSuccess) {
+      logger.info('[Thumbnail] Resolved via Priority 4 (FFmpeg frame capture at 25s/ratio)');
+      return outputPath;
+    }
+
+    // 4b. Frame capture fallback: seek to 00:00:00.500 if 25s failed (e.g. keyframe seek issue)
+    const fallbackFrame = await captureVideoFrame(videoPath, outputPath, '00:00:00.500', thumbWidth, thumbHeight);
+    if (fallbackFrame) {
+      logger.info('[Thumbnail] Resolved via Priority 4 (FFmpeg frame capture at 0.5s fallback)');
+      return outputPath;
+    }
+  }
+
+  logger.warn('[Thumbnail] All thumbnail candidates failed. Proceeding without thumbnail (non-fatal).');
+  return undefined;
+}
+
+/**
+ * Standard remux to MP4 with faststart for streaming support in Telegram.
+ */
+export async function remuxToTelegramMp4(
+  inputPath: string,
+  outputPath: string,
+  onProgress?: (progressText: string) => void
+): Promise<boolean> {
+  const ffmpegBin = getFfmpegPath();
+
+  return new Promise((resolve, reject) => {
+    // Try fast copy remux first
+    const proc = spawn(
+      ffmpegBin,
+      [
+        '-y',
+        '-i',
+        inputPath,
+        '-c',
+        'copy',
+        '-bsf:a',
+        'aac_adtstoasc',
+        '-movflags',
+        '+faststart',
+        outputPath,
+      ],
+      { stdio: ['ignore', 'ignore', 'pipe'] }
+    );
+
+    let stderr = '';
+    proc.stderr.on('data', chunk => {
+      const text = chunk.toString();
+      stderr += text;
+      const timeMatch = text.match(/time=(\d+:\d+:\d+\.\d+)/);
+      if (timeMatch && onProgress) {
+        onProgress(`Processing: ${timeMatch[1]}`);
+      }
+    });
+
+    proc.on('close', code => {
+      if (code === 0 && fs.existsSync(outputPath)) {
+        resolve(true);
+      } else {
+        const errMsg = stderr || `FFmpeg copy remux failed with code ${code}`;
+        logger.error(`Stream copy remux failed: ${errMsg.slice(-200)}. Video transcoding/re-encoding is strictly disabled.`);
+        reject(new Error(`Stream copy remux failed: ${errMsg.slice(-200)}`));
+      }
+    });
+
+    proc.on('error', err => {
+      logger.error('FFmpeg execution error:', err);
+      reject(err);
+    });
+  });
+}
