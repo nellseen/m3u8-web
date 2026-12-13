@@ -3,7 +3,7 @@ import path from 'path';
 import { spawn } from 'child_process';
 import { BaseEngine } from './base.ts';
 import { DownloadTask, EngineResult } from '../types.ts';
-import { getFfmpegPath } from '../utils/system.ts';
+import { getFfmpegPath, isFfmpegAvailable } from '../utils/system.ts';
 import { validateMediaFile, probeMedia } from '../utils/ffmpeg.ts';
 import { analyzeUrl, isM3u8Url } from '../utils/url-extractor.ts';
 import { parseMasterPlaylist, HlsVariant, detectHlsEncryption } from '../utils/m3u8-parser.ts';
@@ -30,12 +30,7 @@ export class FfmpegEngine extends BaseEngine {
   readonly priority = 5;
 
   async isAvailable(): Promise<boolean> {
-    try {
-      const bin = getFfmpegPath();
-      return Boolean(bin);
-    } catch {
-      return false;
-    }
+    return isFfmpegAvailable();
   }
 
   /**

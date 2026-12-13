@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { BaseEngine } from './base.ts';
 import { DownloadTask, EngineResult } from '../types.ts';
-import { getYtdlpPath, getFfmpegPath } from '../utils/system.ts';
+import { getYtdlpPath, isYtdlpAvailable, getFfmpegPath } from '../utils/system.ts';
 import { validateMediaFile, remuxToTelegramMp4 } from '../utils/ffmpeg.ts';
 import { normalizeCookies } from '../utils/cookie-manager.ts';
 import { ensureIndonesianTitle } from '../utils/translator.ts';
@@ -15,12 +15,7 @@ export class YtdlpEngine extends BaseEngine {
   readonly priority = 4;
 
   async isAvailable(): Promise<boolean> {
-    try {
-      const bin = getYtdlpPath();
-      return Boolean(bin);
-    } catch {
-      return false;
-    }
+    return isYtdlpAvailable();
   }
 
   async download(

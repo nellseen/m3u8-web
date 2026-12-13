@@ -34,13 +34,39 @@ export function getFfmpegPath(): string {
   if (isCommandAvailable('ffmpeg')) {
     return 'ffmpeg';
   }
+  if (probeExecutable('/usr/bin/ffmpeg')) {
+    return '/usr/bin/ffmpeg';
+  }
+  if (probeExecutable('/usr/local/bin/ffmpeg')) {
+    return '/usr/local/bin/ffmpeg';
+  }
   // Check common Playwright ffmpeg install path
   const home = os.homedir();
   const pwFfmpeg = path.join(home, '.cache/ms-playwright/ffmpeg-1011/ffmpeg-linux');
   if (fs.existsSync(pwFfmpeg)) {
     return pwFfmpeg;
   }
+  if (fs.existsSync('/ms-playwright/ffmpeg-1011/ffmpeg-linux')) {
+    return '/ms-playwright/ffmpeg-1011/ffmpeg-linux';
+  }
   return 'ffmpeg';
+}
+
+export function isFfmpegAvailable(): boolean {
+  try {
+    const home = os.homedir();
+    const pwFfmpeg = path.join(home, '.cache/ms-playwright/ffmpeg-1011/ffmpeg-linux');
+    return (
+      Boolean(config.customPaths.ffmpeg && probeExecutable(config.customPaths.ffmpeg)) ||
+      isCommandAvailable('ffmpeg') ||
+      probeExecutable('/usr/bin/ffmpeg') ||
+      probeExecutable('/usr/local/bin/ffmpeg') ||
+      probeExecutable(pwFfmpeg) ||
+      probeExecutable('/ms-playwright/ffmpeg-1011/ffmpeg-linux')
+    );
+  } catch {
+    return false;
+  }
 }
 
 export function getFfprobePath(): string {
@@ -75,10 +101,32 @@ export function getYtdlpPath(): string {
   if (isCommandAvailable('yt-dlp')) {
     return 'yt-dlp';
   }
-  if (fs.existsSync('/usr/local/bin/yt-dlp')) {
+  if (probeExecutable('/usr/bin/yt-dlp')) {
+    return '/usr/bin/yt-dlp';
+  }
+  if (probeExecutable('/usr/local/bin/yt-dlp')) {
     return '/usr/local/bin/yt-dlp';
   }
+  const localBin = path.join(os.homedir(), '.local/bin/yt-dlp');
+  if (probeExecutable(localBin)) {
+    return localBin;
+  }
   return 'yt-dlp';
+}
+
+export function isYtdlpAvailable(): boolean {
+  try {
+    const localBin = path.join(os.homedir(), '.local/bin/yt-dlp');
+    return (
+      Boolean(config.customPaths.ytdlp && probeExecutable(config.customPaths.ytdlp)) ||
+      isCommandAvailable('yt-dlp') ||
+      probeExecutable('/usr/bin/yt-dlp') ||
+      probeExecutable('/usr/local/bin/yt-dlp') ||
+      probeExecutable(localBin)
+    );
+  } catch {
+    return false;
+  }
 }
 
 export function getStreamlinkPath(): string {
@@ -88,10 +136,32 @@ export function getStreamlinkPath(): string {
   if (isCommandAvailable('streamlink')) {
     return 'streamlink';
   }
-  if (fs.existsSync('/usr/local/bin/streamlink')) {
+  if (probeExecutable('/usr/bin/streamlink')) {
+    return '/usr/bin/streamlink';
+  }
+  if (probeExecutable('/usr/local/bin/streamlink')) {
     return '/usr/local/bin/streamlink';
   }
+  const localBin = path.join(os.homedir(), '.local/bin/streamlink');
+  if (probeExecutable(localBin)) {
+    return localBin;
+  }
   return 'streamlink';
+}
+
+export function isStreamlinkAvailable(): boolean {
+  try {
+    const localBin = path.join(os.homedir(), '.local/bin/streamlink');
+    return (
+      Boolean(config.customPaths.streamlink && probeExecutable(config.customPaths.streamlink)) ||
+      isCommandAvailable('streamlink') ||
+      probeExecutable('/usr/bin/streamlink') ||
+      probeExecutable('/usr/local/bin/streamlink') ||
+      probeExecutable(localBin)
+    );
+  } catch {
+    return false;
+  }
 }
 
 export function getAria2Path(): string {
@@ -322,23 +392,51 @@ export function getChromiumCandidates(): ChromiumCandidate[] {
     exists: true,
   });
 
-  // LEVEL 4: Scanned bundled paths in ~/.cache/ms-playwright
+  // LEVEL 4: Scanned bundled paths in PLAYWRIGHT_BROWSERS_PATH, /ms-playwright, and ~/.cache/ms-playwright
   try {
     const home = os.homedir();
-    const pwCacheDir = path.join(home, '.cache/ms-playwright');
-    if (fs.existsSync(pwCacheDir)) {
+    const pwCacheRoots = Array.from(
+      new Set(
+        [
+          process.env.PLAYWRIGHT_BROWSERS_PATH,
+          '/ms-playwright',
+          path.join(home, '.cache/ms-playwright'),
+          '/root/.cache/ms-playwright',
+        ].filter((dir): dir is string => Boolean(dir && dir.trim()))
+      )
+    );
+
+    const execSuffixes = [
+      'chrome-linux/chrome',
+      'chrome-linux64/chrome',
+      'chrome-linux-arm64/chrome',
+      'chrome-headless-shell-linux64/chrome-headless-shell',
+      'chrome-headless-shell-linux-arm64/chrome-headless-shell',
+    ];
+
+    for (const pwCacheDir of pwCacheRoots) {
+      if (!fs.existsSync(pwCacheDir)) continue;
+
+      // Direct symlinks/directories under cache root (e.g., /ms-playwright/chrome-headless-shell-linux64/...)
+      for (const suffix of execSuffixes) {
+        const directExec = path.join(pwCacheDir, suffix);
+        if (probeExecutable(directExec) && !candidates.some(c => c.path === directExec)) {
+          candidates.push({
+            path: directExec,
+            source: 'scanned-cache',
+            architecture: arch,
+            exists: true,
+          });
+        }
+      }
+
+      // Versioned browser subdirectories (e.g., chromium_headless_shell-1247/...)
       const entries = fs.readdirSync(pwCacheDir);
       for (const entry of entries) {
         if (entry.includes('chromium') || entry.includes('chrome')) {
           const entryPath = path.join(pwCacheDir, entry);
-          const scanExecs = [
-            path.join(entryPath, 'chrome-linux/chrome'),
-            path.join(entryPath, 'chrome-linux64/chrome'),
-            path.join(entryPath, 'chrome-linux-arm64/chrome'),
-            path.join(entryPath, 'chrome-headless-shell-linux64/chrome-headless-shell'),
-            path.join(entryPath, 'chrome-headless-shell-linux-arm64/chrome-headless-shell'),
-          ];
-          for (const se of scanExecs) {
+          for (const suffix of execSuffixes) {
+            const se = path.join(entryPath, suffix);
             if (probeExecutable(se) && !candidates.some(c => c.path === se)) {
               candidates.push({
                 path: se,

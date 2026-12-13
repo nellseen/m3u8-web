@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { BaseEngine } from './base.ts';
 import { DownloadTask, EngineResult } from '../types.ts';
-import { getFfmpegPath } from '../utils/system.ts';
+import { getFfmpegPath, isFfmpegAvailable } from '../utils/system.ts';
 import { validateMediaFile, remuxToTelegramMp4 } from '../utils/ffmpeg.ts';
 import { buildFfmpegHeaders } from './ffmpeg-engine.ts';
 import { isUrlExpired } from '../utils/signed-url.ts';
@@ -16,7 +16,7 @@ export class RetryEngine extends BaseEngine {
   readonly priority = 6;
 
   async isAvailable(): Promise<boolean> {
-    return true;
+    return isFfmpegAvailable();
   }
 
   async download(

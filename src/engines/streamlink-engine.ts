@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { BaseEngine } from './base.ts';
 import { DownloadTask, EngineResult } from '../types.ts';
-import { getStreamlinkPath } from '../utils/system.ts';
+import { getStreamlinkPath, isStreamlinkAvailable } from '../utils/system.ts';
 import { remuxToTelegramMp4, validateMediaFile } from '../utils/ffmpeg.ts';
 import { normalizeCookies } from '../utils/cookie-manager.ts';
 import { logger } from '../logger.ts';
@@ -14,12 +14,7 @@ export class StreamlinkEngine extends BaseEngine {
   readonly priority = 3;
 
   async isAvailable(): Promise<boolean> {
-    try {
-      const bin = getStreamlinkPath();
-      return Boolean(bin);
-    } catch {
-      return false;
-    }
+    return isStreamlinkAvailable();
   }
 
   async download(
