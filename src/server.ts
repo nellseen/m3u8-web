@@ -478,6 +478,7 @@ app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
 });
 
 let serverInstance: any = null;
+let startPromise: Promise<void> | null = null;
 let frontendMounted = false;
 
 async function mountFrontend(): Promise<void> {
@@ -490,7 +491,7 @@ async function mountFrontend(): Promise<void> {
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true, hmr: false },
+      server: { middlewareMode: true, hmr: false, allowedHosts: true },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -514,24 +515,38 @@ export async function startServer(): Promise<void> {
   if (serverInstance) {
     return;
   }
+  if (startPromise) {
+    return startPromise;
+  }
 
-  await mountFrontend();
+  startPromise = (async () => {
+    await mountFrontend();
 
-  const port = config.port || 3000;
-  serverInstance = app.listen(port, '0.0.0.0', () => {
-    logger.info(`🚀 Backend server listening on http://0.0.0.0:${port}`);
-  });
-
-  // Initialize Telegram Userbot in background if session already exists
-  initTelegramClient()
-    .then((client) => {
-      if (client) {
-        attachBotHandlerOnce(client);
-      }
-    })
-    .catch((err) => {
-      logger.error('Error starting Userbot client loop:', err);
+    const port = config.port || 3000;
+    await new Promise<void>((resolve) => {
+      serverInstance = app.listen(port, '0.0.0.0', () => {
+        logger.info(`🚀 Backend server listening on http://0.0.0.0:${port}`);
+        resolve();
+      });
     });
+
+    // Initialize Telegram Userbot in background if session already exists
+    initTelegramClient()
+      .then((client) => {
+        if (client) {
+          attachBotHandlerOnce(client);
+        }
+      })
+      .catch((err) => {
+        logger.error('Error starting Userbot client loop:', err);
+      });
+  })();
+
+  try {
+    await startPromise;
+  } finally {
+    startPromise = null;
+  }
 }
 
 export function stopServer(): void {

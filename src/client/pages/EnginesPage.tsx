@@ -57,116 +57,114 @@ export function EnginesPage() {
           type="button"
           onClick={() => void refreshEngines()}
           disabled={enginesLoading}
-          className="inline-flex h-9 items-center gap-2 rounded-lg bg-sky-500 px-3.5 text-xs font-semibold text-[#04131E] transition-colors hover:bg-sky-400 disabled:opacity-60 whitespace-nowrap shrink-0"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-black transition-colors hover:bg-white/90 disabled:opacity-60 whitespace-nowrap shrink-0"
         >
           <RefreshCw className={cn('h-3.5 w-3.5', enginesLoading && 'animate-spin')} />
           <span>Uji Ulang</span>
         </button>
       }
     >
-      <div className="space-y-6">
-        <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-            Engine Fallback Pipeline
-          </h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-slate-400">
-            <span>Urutan failover otomatis dari orchestrator</span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono text-xs tabular-nums">
-              {engines ? `${engines.ready} dari ${engines.total} siap` : 'Memeriksa...'}
+      <div className="space-y-4">
+        {/* Top Summary Card */}
+        <section className="rounded-[24px] border border-white/[0.06] bg-[#141416] p-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <div>
+              <p className="text-xs font-medium text-[#8E8E93]">Pipeline Orchestrator</p>
+              <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                Lapisan Engine Fallback
+              </h1>
+            </div>
+            <span className="font-mono text-xs font-semibold tabular-nums text-[#30D158]">
+              {engines ? `${engines.ready}/${engines.total} siap` : 'Memeriksa...'}
             </span>
-          </p>
-        </div>
-
-        {/* Filter & Search Bar */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#10131A] p-1 self-start">
-            {(
-              [
-                { id: 'all', label: `Semua (${engines?.total ?? 0})` },
-                { id: 'ready', label: `Siap (${engines?.ready ?? 0})` },
-                {
-                  id: 'standby',
-                  label: `Siaga (${(engines?.total ?? 0) - (engines?.ready ?? 0)})`,
-                },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setFilter(tab.id)}
-                className={cn(
-                  'h-8 rounded-md px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 font-mono tabular-nums',
-                  filter === tab.id
-                    ? 'bg-[#1B202C] text-white'
-                    : 'text-slate-400 hover:text-slate-200'
-                )}
-              >
-                {tab.label}
-              </button>
-            ))}
           </div>
 
-          <div className="relative w-full sm:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari nama atau peran engine..."
-              className="h-10 w-full rounded-lg border border-white/[0.08] bg-[#10131A] pl-9 pr-3 text-xs text-white placeholder:text-slate-500 focus:border-sky-500"
-            />
-          </div>
-        </div>
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-[#0B0B0D] p-1 self-start">
+              {(
+                [
+                  { id: 'all', label: `Semua (${engines?.total ?? 0})` },
+                  { id: 'ready', label: `Siap (${engines?.ready ?? 0})` },
+                  {
+                    id: 'standby',
+                    label: `Siaga (${(engines?.total ?? 0) - (engines?.ready ?? 0)})`,
+                  },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilter(tab.id)}
+                  className={cn(
+                    'h-8 rounded-full px-3.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 font-mono tabular-nums',
+                    filter === tab.id
+                      ? 'bg-white text-black font-semibold'
+                      : 'text-[#8E8E93] hover:text-white'
+                  )}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
 
-        {/* High-Density Flat Data Table */}
-        <div className="overflow-hidden rounded-xl border border-white/[0.08] bg-[#10131A]">
+            <div className="relative w-full sm:w-72">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#636366]" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Cari nama atau fungsi engine..."
+                className="h-10 w-full rounded-full border border-white/[0.08] bg-[#0B0B0D] pl-10 pr-4 text-xs text-white placeholder:text-[#636366] focus:border-[#0A84FF]"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Engine Rows Card */}
+        <section className="overflow-hidden rounded-[24px] border border-white/[0.06] bg-[#141416]">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-white/[0.08] text-xs font-medium text-slate-400">
-                  <th className="w-20 px-5 py-3.5">Prioritas</th>
+                <tr className="border-b border-white/[0.07] text-xs font-medium text-[#8E8E93]">
+                  <th className="w-20 px-5 py-3.5">Urutan</th>
                   <th className="px-4 py-3.5">Engine</th>
                   <th className="hidden px-4 py-3.5 md:table-cell">Fungsi</th>
-                  <th className="w-32 px-5 py-3.5 text-right">Status</th>
+                  <th className="w-28 px-5 py-3.5 text-right">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.06]">
                 {enginesLoading && !engines ? (
                   Array.from({ length: 6 }).map((_, i) => (
                     <tr key={i} className="h-14">
-                      <td className="px-5 py-3"><div className="h-3.5 w-8 rounded bg-white/[0.05]" /></td>
-                      <td className="px-4 py-3"><div className="h-3.5 w-48 rounded bg-white/[0.05]" /></td>
-                      <td className="hidden px-4 py-3 md:table-cell"><div className="h-3.5 w-80 rounded bg-white/[0.05]" /></td>
-                      <td className="px-5 py-3 text-right"><div className="ml-auto h-3.5 w-14 rounded bg-white/[0.05]" /></td>
+                      <td className="px-5 py-3"><div className="h-3.5 w-8 rounded bg-white/[0.06]" /></td>
+                      <td className="px-4 py-3"><div className="h-3.5 w-48 rounded bg-white/[0.06]" /></td>
+                      <td className="hidden px-4 py-3 md:table-cell"><div className="h-3.5 w-80 rounded bg-white/[0.06]" /></td>
+                      <td className="px-5 py-3 text-right"><div className="ml-auto h-3.5 w-14 rounded bg-white/[0.06]" /></td>
                     </tr>
                   ))
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="px-5 py-12 text-center text-sm text-slate-400">
+                    <td colSpan={4} className="px-5 py-12 text-center text-sm text-[#8E8E93]">
                       Tidak ada engine yang sesuai dengan filter pencarian.
                     </td>
                   </tr>
                 ) : (
                   filtered.map((eng, idx) => (
-                    <tr
-                      key={eng.name}
-                      className="transition-colors hover:bg-white/[0.02]"
-                    >
-                      <td className="px-5 py-4 font-mono text-xs tabular-nums text-slate-400">
+                    <tr key={eng.name} className="transition-colors hover:bg-white/[0.02]">
+                      <td className="px-5 py-4 font-mono text-xs tabular-nums text-[#8E8E93]">
                         {String(idx + 1).padStart(2, '0')}
                       </td>
                       <td className="px-4 py-4">
-                        <p className="text-sm font-medium text-white">{eng.name}</p>
-                        <p className="mt-1 text-xs text-slate-400 md:hidden">
+                        <p className="text-sm font-semibold text-white">{eng.name}</p>
+                        <p className="mt-1 text-xs text-[#8E8E93] md:hidden">
                           {describeEngine(eng.name)}
                         </p>
                       </td>
-                      <td className="hidden max-w-md px-4 py-4 text-xs leading-relaxed text-slate-400 md:table-cell">
+                      <td className="hidden max-w-md px-4 py-4 text-xs leading-relaxed text-[#8E8E93] md:table-cell">
                         {describeEngine(eng.name)}
                       </td>
-                      <td className="px-5 py-4 text-right font-mono text-xs font-medium">
-                        <span className={eng.available ? 'text-emerald-400' : 'text-amber-400'}>
+                      <td className="px-5 py-4 text-right font-mono text-xs font-semibold">
+                        <span className={eng.available ? 'text-[#30D158]' : 'text-[#8E8E93]'}>
                           {eng.available ? 'Siap' : 'Siaga'}
                         </span>
                       </td>
@@ -176,7 +174,7 @@ export function EnginesPage() {
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
       </div>
     </AppShell>
   );

@@ -14,7 +14,7 @@ function RootRedirect() {
   const { authState, loading } = useAuth();
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#090B0F] text-sm text-slate-400">
+      <div className="flex min-h-screen items-center justify-center bg-black text-sm text-[#8E8E93]">
         Memuat status sesi...
       </div>
     );
@@ -42,7 +42,7 @@ export function App() {
             position="bottom-right"
             toastOptions={{
               className:
-                'border border-white/10 bg-[#10131A] text-[#F4F6FA] font-sans text-xs shadow-2xl',
+                'border border-white/12 bg-[#161618] text-white font-sans text-xs rounded-2xl shadow-2xl',
             }}
           />
         </BrowserRouter>

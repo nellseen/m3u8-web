@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Loader2, SearchCode } from 'lucide-react';
+import { Loader2, Play, SearchCode } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppShell } from '../components/AppShell';
 import { api, AnalyzeUrlResponse, ApiError } from '../lib/api';
@@ -75,7 +75,7 @@ export function InspectorPage() {
     ? result.isDirectM3u8
       ? {
           title: 'Manifest HLS Langsung (.m3u8)',
-          tone: 'text-emerald-400',
+          tone: 'text-[#30D158]',
           steps: [
             'Direct / HLS Detection mengenali manifest .m3u8 tanpa membuka browser.',
             'Parser memilih varian resolusi sumber terbaik maksimal 480p.',
@@ -86,7 +86,7 @@ export function InspectorPage() {
       : result.isDirectVideo
         ? {
             title: 'Berkas Video Langsung',
-            tone: 'text-sky-400',
+            tone: 'text-white',
             steps: [
               'Direct HTTP Stream mengunduh kontainer media secara langsung.',
               'FFprobe memverifikasi codec, durasi, dan dimensi video.',
@@ -119,20 +119,21 @@ export function InspectorPage() {
 
   return (
     <AppShell>
-      <div className="space-y-6">
-        <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+      <div className="space-y-4">
+        {/* Form Card */}
+        <section className="rounded-[24px] border border-white/[0.06] bg-[#141416] p-5 sm:p-6">
+          <p className="text-xs font-medium text-[#8E8E93]">Diagnostik Rute</p>
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
             Inspektor Rute URL
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Uji bagaimana backend <code className="font-mono text-xs text-slate-300">POST /api/analyze-url</code> mengklasifikasikan tautan sebelum dikirim ke Telegram.
+          <p className="mt-1 text-xs leading-relaxed text-[#8E8E93]">
+            Uji bagaimana backend <code className="font-mono text-white">POST /api/analyze-url</code>{' '}
+            mengklasifikasikan tautan sebelum dikirim ke Telegram.
           </p>
-        </div>
 
-        <section className="rounded-xl border border-white/[0.08] bg-[#10131A] p-6">
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <form onSubmit={handleSubmit(onSubmit)} className="mt-5 space-y-4" noValidate>
             <div>
-              <label htmlFor="inspect-url" className="mb-1.5 block text-xs font-medium text-slate-300">
+              <label htmlFor="inspect-url" className="mb-1.5 block text-xs font-medium text-[#8E8E93]">
                 URL Video atau Manifest HLS
               </label>
               <div className="flex flex-col gap-2.5 sm:flex-row">
@@ -141,17 +142,17 @@ export function InspectorPage() {
                   type="url"
                   placeholder="https://example.com/playlist.m3u8"
                   {...register('url')}
-                  className="h-11 min-w-0 flex-1 rounded-lg border border-white/10 bg-[#090B0F] px-3.5 font-mono text-xs text-white placeholder:text-slate-600 focus:border-sky-500"
+                  className="h-12 min-w-0 flex-1 rounded-2xl border border-white/[0.08] bg-[#0B0B0D] px-4 font-mono text-xs text-white placeholder:text-[#636366] focus:border-[#0A84FF]"
                 />
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-sky-500 px-5 text-sm font-semibold text-[#04131E] transition-colors hover:bg-sky-400 disabled:opacity-60 whitespace-nowrap shrink-0"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-white px-6 text-xs font-semibold text-black transition-colors hover:bg-white/90 disabled:opacity-60 whitespace-nowrap shrink-0"
                 >
                   {isSubmitting ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <SearchCode className="h-4 w-4" />
+                    <Play className="h-3.5 w-3.5 fill-black" />
                   )}
                   <span>Analisis Rute</span>
                 </button>
@@ -162,7 +163,7 @@ export function InspectorPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="text-xs text-slate-500">Contoh cepat:</span>
+              <span className="text-xs text-[#636366]">Contoh:</span>
               {PRESETS.map((p) => (
                 <button
                   key={p.label}
@@ -171,7 +172,7 @@ export function InspectorPage() {
                     setValue('url', p.url, { shouldValidate: true });
                     void runAnalysis(p.url);
                   }}
-                  className="h-8 rounded-md border border-white/[0.08] bg-[#090B0F] px-3 font-mono text-xs text-slate-300 transition-colors hover:border-white/20 hover:text-white whitespace-nowrap shrink-0"
+                  className="h-8 rounded-full border border-white/[0.08] bg-[#0B0B0D] px-3.5 font-mono text-xs text-[#8E8E93] transition-colors hover:border-white/25 hover:text-white whitespace-nowrap shrink-0"
                 >
                   {p.label}
                 </button>
@@ -180,62 +181,66 @@ export function InspectorPage() {
           </form>
         </section>
 
+        {/* Analysis Result */}
         {result && routeSummary ? (
-          <section className="rounded-xl border border-white/[0.08] bg-[#10131A] divide-y divide-white/[0.08]">
-            <div className="flex flex-col gap-1 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
+          <section className="rounded-[24px] border border-white/[0.06] bg-[#141416] divide-y divide-white/[0.06]">
+            <div className="flex flex-col gap-1 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
               <div>
-                <p className={`font-display text-lg font-semibold ${routeSummary.tone}`}>
+                <p className={`font-display text-xl font-bold ${routeSummary.tone}`}>
                   {routeSummary.title}
                 </p>
-                <p className="mt-0.5 break-all font-mono text-xs text-slate-400">{result.url}</p>
+                <p className="mt-0.5 break-all font-mono text-xs text-[#8E8E93]">{result.url}</p>
               </div>
               {result.hostname && (
-                <span className="font-mono text-xs text-slate-400 shrink-0">
-                  Host: {result.hostname}
+                <span className="font-mono text-xs text-[#8E8E93] shrink-0">
+                  {result.hostname}
                 </span>
               )}
             </div>
 
-            <div className="grid grid-cols-1 divide-y divide-white/[0.06] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              <div className="px-6 py-4">
-                <p className="text-xs text-slate-400">isDirectM3u8</p>
-                <p className="mt-1 font-mono text-sm font-medium text-white">
-                  {result.isDirectM3u8 ? 'true' : 'false'}
+            <div className="grid grid-cols-3 divide-x divide-white/[0.06]">
+              <div className="p-4 sm:px-6">
+                <p className="text-[11px] text-[#8E8E93]">M3U8</p>
+                <p className="mt-1 font-mono text-sm font-semibold text-white">
+                  {result.isDirectM3u8 ? 'Ya' : 'Tidak'}
                 </p>
               </div>
-              <div className="px-6 py-4">
-                <p className="text-xs text-slate-400">isDirectMpd</p>
-                <p className="mt-1 font-mono text-sm font-medium text-white">
-                  {result.isDirectMpd ? 'true' : 'false'}
+              <div className="p-4 sm:px-6">
+                <p className="text-[11px] text-[#8E8E93]">DASH MPD</p>
+                <p className="mt-1 font-mono text-sm font-semibold text-white">
+                  {result.isDirectMpd ? 'Ya' : 'Tidak'}
                 </p>
               </div>
-              <div className="px-6 py-4">
-                <p className="text-xs text-slate-400">isDirectVideo</p>
-                <p className="mt-1 font-mono text-sm font-medium text-white">
-                  {result.isDirectVideo ? 'true' : 'false'}
+              <div className="p-4 sm:px-6">
+                <p className="text-[11px] text-[#8E8E93]">Video Langsung</p>
+                <p className="mt-1 font-mono text-sm font-semibold text-white">
+                  {result.isDirectVideo ? 'Ya' : 'Tidak'}
                 </p>
               </div>
             </div>
 
-            <div className="px-6 py-5">
-              <h2 className="text-xs font-medium text-slate-400">Urutan Eksekusi Pipeline</h2>
-              <ol className="mt-3 space-y-2.5 text-sm text-slate-200">
+            <div className="p-5 sm:p-6">
+              <h2 className="text-xs font-medium text-[#8E8E93]">Urutan Eksekusi Pipeline</h2>
+              <ol className="mt-3 space-y-2.5 text-sm text-white">
                 {routeSummary.steps.map((stepText, idx) => (
                   <li key={idx} className="flex items-baseline gap-3">
-                    <span className="font-mono text-xs tabular-nums text-sky-400">
+                    <span className="font-mono text-xs tabular-nums text-[#30D158]">
                       0{idx + 1}.
                     </span>
-                    <span className="text-xs leading-relaxed sm:text-sm">{stepText}</span>
+                    <span className="text-xs leading-relaxed text-[#E5E5EA] sm:text-sm">
+                      {stepText}
+                    </span>
                   </li>
                 ))}
               </ol>
             </div>
           </section>
         ) : (
-          <section className="rounded-xl border border-white/[0.08] bg-[#10131A] px-6 py-12 text-center">
-            <p className="text-sm font-medium text-slate-300">Belum ada hasil analisis</p>
-            <p className="mt-1 text-xs text-slate-500">
-              Masukkan tautan atau pilih salah satu contoh cepat di atas lalu klik Analisis Rute.
+          <section className="rounded-[24px] border border-white/[0.06] bg-[#141416] px-6 py-12 text-center">
+            <SearchCode className="mx-auto h-7 w-7 text-[#636366]" />
+            <p className="mt-3 text-sm font-medium text-white">Belum ada hasil analisis</p>
+            <p className="mt-1 text-xs text-[#8E8E93]">
+              Masukkan tautan atau pilih salah satu contoh di atas lalu ketuk Analisis Rute.
             </p>
           </section>
         )}

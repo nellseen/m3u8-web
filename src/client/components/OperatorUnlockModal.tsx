@@ -64,29 +64,32 @@ export function OperatorUnlockModal() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3 backdrop-blur-md sm:items-center sm:p-4"
           onClick={onClose}
           role="dialog"
           aria-modal="true"
           aria-labelledby="unlock-modal-title"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.97, y: 8 }}
+            initial={{ opacity: 0, scale: 0.97, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 8 }}
+            exit={{ opacity: 0, scale: 0.97, y: 12 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-xl border border-white/10 bg-[#10131A] p-6 shadow-2xl"
+            className="w-full max-w-md rounded-[28px] border border-white/[0.12] bg-[#161618]/95 p-6 shadow-2xl backdrop-blur-2xl"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
+                <p className="text-[11px] font-medium tracking-wider text-[#8E8E93]">
+                  OTORISASI OPERATOR
+                </p>
                 <h2
                   id="unlock-modal-title"
-                  className="text-lg font-semibold tracking-tight text-[#F4F6FA]"
+                  className="mt-1 text-xl font-semibold tracking-tight text-white"
                 >
                   {isFirstRunClaim ? 'Buat Passcode Operator' : 'Verifikasi Akses Operator'}
                 </h2>
-                <p className="mt-1 text-sm text-slate-400">
+                <p className="mt-1 text-xs leading-relaxed text-[#8E8E93]">
                   {isFirstRunClaim
                     ? 'Belum ada DASHBOARD_PASSCODE di environment server. Tetapkan passcode sementara (min. 8 karakter) untuk melindungi perubahan konfigurasi.'
                     : 'Masukkan passcode operator untuk mengubah target channel atau memutus sesi Telegram.'}
@@ -95,23 +98,23 @@ export function OperatorUnlockModal() {
               <button
                 type="button"
                 onClick={onClose}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-white/5 hover:text-white"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-[#8E8E93] transition-colors hover:bg-white/[0.12] hover:text-white"
                 aria-label="Tutup dialog"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4">
+            <form onSubmit={handleSubmit(onSubmit)} className="mt-5 space-y-4">
               <div>
                 <label
                   htmlFor="operator-passcode"
-                  className="mb-1.5 block text-xs font-medium text-slate-300"
+                  className="mb-1.5 block text-xs font-medium text-[#8E8E93]"
                 >
                   {isFirstRunClaim ? 'Passcode Baru' : 'Passcode Operator'}
                 </label>
                 <div className="relative">
-                  <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                  <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#636366]" />
                   <input
                     id="operator-passcode"
                     type={showPasscode ? 'text' : 'password'}
@@ -119,12 +122,12 @@ export function OperatorUnlockModal() {
                     autoComplete={isFirstRunClaim ? 'new-password' : 'current-password'}
                     placeholder={isFirstRunClaim ? 'Minimal 8 karakter' : 'Masukkan passcode'}
                     {...register('passcode')}
-                    className="h-11 w-full rounded-lg border border-white/10 bg-[#090B0F] pl-10 pr-10 font-mono text-sm text-[#F4F6FA] placeholder:font-sans placeholder:text-slate-600 focus:border-sky-500"
+                    className="h-12 w-full rounded-2xl border border-white/[0.08] bg-[#0B0B0D] pl-10 pr-11 font-mono text-sm text-white placeholder:font-sans placeholder:text-[#636366] focus:border-[#0A84FF]"
                   />
                   <button
                     type="button"
-                    onClick={() => setShowPasscode(v => !v)}
-                    className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-slate-500 hover:text-slate-200"
+                    onClick={() => setShowPasscode((v) => !v)}
+                    className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#8E8E93] hover:text-white"
                     aria-label={showPasscode ? 'Sembunyikan passcode' : 'Tampilkan passcode'}
                   >
                     {showPasscode ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -139,17 +142,17 @@ export function OperatorUnlockModal() {
                 <button
                   type="button"
                   onClick={onClose}
-                  className="h-10 rounded-lg border border-white/10 px-4 text-sm font-medium text-slate-300 transition-colors hover:bg-white/5 hover:text-white whitespace-nowrap shrink-0"
+                  className="h-11 rounded-full border border-white/[0.1] px-5 text-xs font-medium text-[#8E8E93] transition-colors hover:bg-white/[0.06] hover:text-white whitespace-nowrap shrink-0"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-sky-500 px-4 text-sm font-semibold text-[#04131E] transition-colors hover:bg-sky-400 disabled:opacity-60 whitespace-nowrap shrink-0"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-white px-5 text-xs font-semibold text-black transition-colors hover:bg-white/90 disabled:opacity-60 whitespace-nowrap shrink-0"
                 >
                   {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {isFirstRunClaim ? 'Simpan & Buka Akses' : 'Verifikasi'}
+                  {isFirstRunClaim ? 'Simpan & Buka' : 'Verifikasi'}
                 </button>
               </div>
             </form>

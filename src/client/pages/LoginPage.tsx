@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -24,6 +24,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { AppShell } from '../components/AppShell';
 import { api, ApiError, PublicTelegramUser } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { cn, formatCountdown, getInitials } from '../lib/utils';
@@ -71,22 +72,22 @@ function OtpSlot(props: SlotProps) {
   return (
     <div
       className={cn(
-        'relative flex h-13 w-11 sm:h-14 sm:w-12 items-center justify-center rounded-lg border bg-[#10131A] font-mono text-xl font-semibold tabular-nums text-[#F4F6FA] transition-all duration-150',
+        'relative flex h-14 w-11 sm:w-12 items-center justify-center rounded-2xl border bg-[#0B0B0D] font-mono text-xl font-semibold tabular-nums text-white transition-all duration-150',
         props.isActive
-          ? 'border-sky-500 ring-2 ring-sky-500/25'
+          ? 'border-[#0A84FF] ring-2 ring-[#0A84FF]/25'
           : props.char
-            ? 'border-white/20'
-            : 'border-white/10'
+            ? 'border-white/25'
+            : 'border-white/[0.08]'
       )}
     >
       {props.char ?? (
-        <span className="text-slate-700" aria-hidden="true">
+        <span className="text-[#3A3A3C]" aria-hidden="true">
           –
         </span>
       )}
       {props.hasFakeCaret && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="h-5 w-0.5 bg-sky-400 animate-pulse" />
+          <div className="h-5 w-0.5 bg-[#0A84FF] animate-pulse" />
         </div>
       )}
     </div>
@@ -106,7 +107,6 @@ export function LoginPage() {
   } = useAuth();
   const navigate = useNavigate();
 
-  const [imgFailed, setImgFailed] = useState(false);
   const [authTab, setAuthTab] = useState<AuthTab>('phone');
   const [step, setStep] = useState<WizardStep>('phone');
   const [countryCode, setCountryCode] = useState('+62');
@@ -383,7 +383,6 @@ export function LoginPage() {
     }
   };
 
-  // Start QR Login
   const handleStartQr = useCallback(async () => {
     setQrLoading(true);
     setQrError(null);
@@ -399,7 +398,7 @@ export function LoginPage() {
       const dataUrl = await QRCode.toDataURL(res.qrUrl, {
         width: 240,
         margin: 2,
-        color: { dark: '#090B0F', light: '#FFFFFF' },
+        color: { dark: '#000000', light: '#FFFFFF' },
         errorCorrectionLevel: 'M',
       });
       setQrDataUrl(dataUrl);
@@ -412,7 +411,6 @@ export function LoginPage() {
     }
   }, [qrFlowId]);
 
-  // Poll QR status while waiting
   useEffect(() => {
     if (authTab !== 'qr' || !qrFlowId || step !== 'phone') return;
 
@@ -427,7 +425,7 @@ export function LoginPage() {
           const nextDataUrl = await QRCode.toDataURL(res.qrUrl, {
             width: 240,
             margin: 2,
-            color: { dark: '#090B0F', light: '#FFFFFF' },
+            color: { dark: '#000000', light: '#FFFFFF' },
             errorCorrectionLevel: 'M',
           });
           if (!cancelled) setQrDataUrl(nextDataUrl);
@@ -467,7 +465,6 @@ export function LoginPage() {
     setAuthTab(next);
     setStep('phone');
     if (next === 'qr' && authState?.apiConfigured) {
-      // Trigger QR generation automatically when user selects QR tab
       setTimeout(() => {
         void handleStartQr();
       }, 0);
@@ -518,140 +515,80 @@ export function LoginPage() {
   ];
 
   return (
-    <div className="min-h-screen w-full bg-[#090B0F] text-[#F4F6FA] lg:grid lg:grid-cols-12 lg:items-stretch">
-      {/* Left Architectural Panel */}
-      <section className="relative flex flex-col justify-between overflow-hidden border-b border-white/[0.08] bg-[#0D1017] p-5 sm:p-10 lg:col-span-5 lg:min-h-screen lg:border-b-0 lg:border-r lg:p-12">
-        {!imgFailed ? (
-          <img
-            src="/assets/images/login_signal_architecture_1796577592477.jpg"
-            alt="Arsitektur optik server TeleStream HLS Fallback Engine"
-            referrerPolicy="no-referrer"
-            onError={() => setImgFailed(true)}
-            className="absolute inset-0 h-full w-full object-cover object-center opacity-70"
-          />
-        ) : (
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-[radial-gradient(circle_at_25%_20%,rgba(14,165,233,0.18),transparent_55%),linear-gradient(180deg,#0F131D_0%,#090B0F_100%)]"
-          />
-        )}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#090B0F] via-[#090B0F]/72 to-[#090B0F]/40"
-        />
+    <AppShell>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
+        {/* LEFT HERO / STEP SUMMARY CARD */}
+        <section className="rounded-[24px] border border-white/[0.06] bg-[#141416] p-5 sm:p-6 lg:col-span-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#8E8E93]">Sesi MTProto</span>
+            <span className="font-mono text-xs font-medium text-[#30D158] tabular-nums">
+              {health?.status === 'healthy' ? 'Server aktif' : 'Menghubungkan'}
+            </span>
+          </div>
 
-        {/* Top Wordmark */}
-        <div className="relative z-10 flex items-center justify-between">
-          <Link
-            to="/login"
-            className="font-display text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0"
-          >
-            TeleStream
-          </Link>
-          <span className="font-mono text-xs text-slate-300/85 tabular-nums">
-            {health?.status === 'healthy' ? 'Server aktif' : 'Menghubungkan'}
-          </span>
-        </div>
-
-        {/* Bottom Editorial Copy & Real Step Guide */}
-        <div className="relative z-10 mt-6 space-y-5 lg:mt-0 lg:space-y-8">
-          <div className="max-w-md space-y-2 lg:space-y-3">
-            <h1 className="font-display text-2xl font-semibold tracking-tight text-white sm:text-4xl lg:text-[2.35rem] lg:leading-[1.12]">
-              Autentikasi Akun Telegram Userbot
-            </h1>
-            <p className="text-xs leading-relaxed text-slate-300 sm:text-[15px]">
-              Hubungkan sesi GramJS MTProto untuk mengaktifkan ekstraksi HLS/M3U8 multi-lapis, remux FFmpeg, dan pengiriman otomatis ke channel tujuan.
+          <div className="mt-3">
+            <div className="inline-block rounded-2xl border-[1.5px] border-dashed border-white/25 px-4 py-2">
+              <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                Autentikasi
+              </h1>
+            </div>
+            <p className="mt-2.5 text-xs leading-relaxed text-[#8E8E93]">
+              Hubungkan sesi GramJS untuk mengaktifkan ekstraksi HLS/M3U8, remux FFmpeg maks. 480p, dan pengiriman otomatis ke channel target.
             </p>
           </div>
 
-          <ol className="hidden space-y-3 border-t border-white/12 pt-6 lg:block">
+          {/* 4-Step Progress List */}
+          <ol className="mt-5 space-y-3 border-t border-white/[0.06] pt-4">
             {progressSteps.map((item, idx) => {
               const currentNum = idx + 1;
               const isDone = currentNum < stepIndex || (alreadySignedIn && currentNum <= 3);
               const isCurrent = currentNum === stepIndex && !alreadySignedIn;
               return (
-                <li
-                  key={item.num}
-                  className={cn(
-                    'flex items-baseline gap-4 text-sm transition-colors',
-                    isCurrent
-                      ? 'text-white'
-                      : isDone
-                        ? 'text-sky-300/90'
-                        : 'text-slate-400/80'
-                  )}
-                >
-                  <span className="font-mono text-xs tabular-nums shrink-0 w-6">
+                <li key={item.num} className="flex items-baseline gap-3 text-xs">
+                  <span
+                    className={cn(
+                      'w-6 shrink-0 font-mono tabular-nums',
+                      isDone ? 'text-[#30D158]' : isCurrent ? 'text-white font-semibold' : 'text-[#636366]'
+                    )}
+                  >
                     {item.num}.
                   </span>
                   <div className="min-w-0">
-                    <span className="font-medium">{item.title}</span>
-                    <span className="mx-2 text-white/25" aria-hidden="true">·</span>
-                    <span className="text-xs text-slate-400">{item.detail}</span>
+                    <span className={cn('font-medium', isCurrent || isDone ? 'text-white' : 'text-[#8E8E93]')}>
+                      {item.title}
+                    </span>
+                    <span className="mx-1.5 text-[#3A3A3C]" aria-hidden="true">·</span>
+                    <span className="text-[#8E8E93]">{item.detail}</span>
                   </div>
                 </li>
               );
             })}
           </ol>
 
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-400">
+          <div className="mt-5 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-white/[0.06] pt-4 text-[11px] text-[#8E8E93]">
             <span>GramJS MTProto</span>
             <span aria-hidden="true">·</span>
             <span className="font-mono tabular-nums">
               {engines ? `${engines.ready}/${engines.total} engine siap` : '7 lapis fallback'}
             </span>
-            <span aria-hidden="true">·</span>
-            <span>Remux maks. 480p</span>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Right Authentication Workspace */}
-      <section className="flex min-h-[calc(100vh-300px)] flex-col justify-between bg-[#090B0F] lg:col-span-7 lg:min-h-screen">
-        {/* Clean Top Navigation */}
-        <header className="flex h-16 items-center justify-between gap-6 border-b border-white/[0.08] px-6 sm:px-10">
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <span>Rute</span>
-            <span aria-hidden="true">/</span>
-            <span className="font-mono text-slate-200">/login</span>
-          </div>
-          <nav className="flex items-center gap-6 text-sm font-medium text-slate-400" aria-label="Tautan cepat">
-            <Link
-              to="/dashboard"
-              className="transition-colors hover:text-white hover:underline underline-offset-4 whitespace-nowrap shrink-0"
-            >
-              Dashboard
-            </Link>
-            <Link
-              to="/engines"
-              className="hidden sm:inline transition-colors hover:text-white hover:underline underline-offset-4 whitespace-nowrap shrink-0"
-            >
-              Engine
-            </Link>
-            <Link
-              to="/inspector"
-              className="transition-colors hover:text-white hover:underline underline-offset-4 whitespace-nowrap shrink-0"
-            >
-              Inspektor URL
-            </Link>
-          </nav>
-        </header>
-
-        {/* Centered Auth Form Area */}
-        <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-center px-6 py-10 sm:px-8">
-          {/* Server API Credential Status Strip (Read-Only — No API Key Input in UI) */}
+        {/* RIGHT AUTHENTICATION WORKSPACE CARD */}
+        <section className="rounded-[24px] border border-white/[0.06] bg-[#141416] p-5 sm:p-6 lg:col-span-7">
+          {/* Server API Credential Status Strip */}
           {!loading && authState && (
             <div
               className={cn(
-                'mb-7 rounded-xl border px-4 py-3.5 text-xs',
+                'mb-6 rounded-2xl border px-4 py-3.5 text-xs',
                 apiReady
-                  ? 'border-white/[0.08] bg-[#10131A] text-slate-300'
+                  ? 'border-white/[0.08] bg-[#0B0B0D] text-[#E5E5EA]'
                   : 'border-amber-500/30 bg-amber-500/[0.06] text-amber-100'
               )}
             >
               <div className="flex items-start gap-3">
                 {apiReady ? (
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#30D158]" />
                 ) : (
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
                 )}
@@ -664,8 +601,8 @@ export function LoginPage() {
                     </span>
                     {apiReady && authState.apiIdHint && (
                       <>
-                        <span className="text-slate-600" aria-hidden="true">·</span>
-                        <span className="font-mono tabular-nums text-slate-400">
+                        <span className="text-[#636366]" aria-hidden="true">·</span>
+                        <span className="font-mono tabular-nums text-[#8E8E93]">
                           ID {authState.apiIdHint}
                         </span>
                       </>
@@ -683,17 +620,16 @@ export function LoginPage() {
                         </code>
                         . Dapatkan dari{' '}
                         <span className="font-mono text-amber-100">my.telegram.org</span> lalu
-                        tambahkan di <strong>Settings → Secrets</strong> (atau file{' '}
-                        <code className="font-mono">.env</code> server).
+                        tambahkan di <strong>Settings → Secrets</strong>.
                       </p>
                       <button
                         type="button"
                         onClick={() => void handleRecheckCredentials()}
                         disabled={recheckingApi}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-amber-400/30 bg-amber-400/10 px-3 text-xs font-medium text-amber-100 transition-colors hover:bg-amber-400/20 disabled:opacity-60 whitespace-nowrap"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-3.5 text-xs font-medium text-amber-100 transition-colors hover:bg-amber-400/20 disabled:opacity-60 whitespace-nowrap"
                       >
                         <RefreshCw className={cn('h-3 w-3', recheckingApi && 'animate-spin')} />
-                        <span>Periksa Ulang Kredensial Server</span>
+                        <span>Periksa Ulang Server</span>
                       </button>
                     </div>
                   )}
@@ -704,10 +640,10 @@ export function LoginPage() {
 
           {loading ? (
             <div className="space-y-4 py-8" aria-busy="true">
-              <div className="h-7 w-48 rounded-md bg-white/[0.06]" />
-              <div className="h-4 w-72 rounded-md bg-white/[0.04]" />
-              <div className="mt-6 h-12 w-full rounded-lg bg-white/[0.05]" />
-              <div className="h-11 w-full rounded-lg bg-white/[0.05]" />
+              <div className="h-7 w-48 rounded-xl bg-white/[0.06]" />
+              <div className="h-4 w-72 rounded-xl bg-white/[0.04]" />
+              <div className="mt-6 h-12 w-full rounded-2xl bg-white/[0.05]" />
+              <div className="h-12 w-full rounded-full bg-white/[0.05]" />
             </div>
           ) : alreadySignedIn && activeUser ? (
             <motion.div
@@ -715,21 +651,21 @@ export function LoginPage() {
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="space-y-6"
+              className="space-y-5"
             >
               <div>
-                <p className="text-xs font-medium text-emerald-400">Sesi Telegram Aktif</p>
-                <h2 className="mt-1 font-display text-2xl font-semibold tracking-tight text-white">
+                <p className="text-xs font-semibold text-[#30D158]">Sesi Telegram Aktif</p>
+                <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-white">
                   Userbot Sudah Terhubung
                 </h2>
-                <p className="mt-1.5 text-sm text-slate-400">
+                <p className="mt-1 text-xs text-[#8E8E93]">
                   Event listener pesan aktif dan siap memproses tautan video HLS/M3U8.
                 </p>
               </div>
 
-              <div className="rounded-xl border border-white/[0.08] bg-[#10131A] divide-y divide-white/[0.07]">
-                <div className="flex items-center gap-4 p-5">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-sky-500/15 font-display text-sm font-semibold text-sky-300">
+              <div className="rounded-2xl border border-white/[0.08] bg-[#0B0B0D] divide-y divide-white/[0.06]">
+                <div className="flex items-center gap-4 p-4">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 font-display text-sm font-bold text-white">
                     {getInitials(activeUser.firstName, activeUser.lastName, activeUser.username)}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -737,7 +673,7 @@ export function LoginPage() {
                       {[activeUser.firstName, activeUser.lastName].filter(Boolean).join(' ') ||
                         'Pengguna Telegram'}
                     </p>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 font-mono text-xs text-slate-400">
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 font-mono text-xs text-[#8E8E93]">
                       <span>{activeUser.username ? `@${activeUser.username}` : `ID ${activeUser.id}`}</span>
                       {activeUser.phoneMasked && (
                         <>
@@ -748,19 +684,19 @@ export function LoginPage() {
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center justify-between px-5 py-3.5 text-xs">
-                  <span className="text-slate-400">Target Channel</span>
-                  <span className="font-mono text-slate-200">
+                <div className="flex items-center justify-between px-4 py-3 text-xs">
+                  <span className="text-[#8E8E93]">Target Channel</span>
+                  <span className="font-mono text-white">
                     {authState?.targetChannelId || 'Belum dikonfigurasi'}
                   </span>
                 </div>
               </div>
 
-              <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="flex flex-col gap-2.5 sm:flex-row">
                 <button
                   type="button"
                   onClick={() => navigate('/dashboard')}
-                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-sky-500 px-5 text-sm font-semibold text-[#04131E] transition-colors hover:bg-sky-400 whitespace-nowrap shrink-0"
+                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-white px-5 text-xs font-semibold text-black transition-colors hover:bg-white/90 whitespace-nowrap shrink-0"
                 >
                   <span>Buka Dashboard</span>
                   <ArrowRight className="h-4 w-4" />
@@ -768,14 +704,14 @@ export function LoginPage() {
                 <button
                   type="button"
                   onClick={() => navigate('/settings')}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/10 px-4 text-sm font-medium text-slate-200 transition-colors hover:bg-white/[0.04] whitespace-nowrap shrink-0"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-white/[0.12] px-5 text-xs font-medium text-white transition-colors hover:bg-white/[0.06] whitespace-nowrap shrink-0"
                 >
                   <Radio className="h-4 w-4" />
                   <span>Atur Channel</span>
                 </button>
               </div>
 
-              <div className="border-t border-white/[0.07] pt-4">
+              <div className="border-t border-white/[0.06] pt-4">
                 <button
                   type="button"
                   onClick={handleDisconnectActive}
@@ -788,7 +724,6 @@ export function LoginPage() {
             </motion.div>
           ) : (
             <AnimatePresence mode="wait">
-              {/* STEP 1: PHONE OR QR */}
               {step === 'phone' && (
                 <motion.div
                   key="step-phone-or-qr"
@@ -796,21 +731,21 @@ export function LoginPage() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                  className="space-y-6"
+                  className="space-y-5"
                 >
                   <div>
-                    <h2 className="font-display text-2xl font-semibold tracking-tight text-white">
+                    <h2 className="font-display text-2xl font-bold tracking-tight text-white">
                       Masuk dengan Telegram
                     </h2>
-                    <p className="mt-1.5 text-sm text-slate-400">
+                    <p className="mt-1 text-xs text-[#8E8E93]">
                       Pilih metode autentikasi yang sama dengan alur CLI{' '}
-                      <code className="font-mono text-xs text-slate-300">npm run login</code>.
+                      <code className="font-mono text-white">npm run login</code>.
                     </p>
                   </div>
 
-                  {/* Interactive Segmented Switcher */}
+                  {/* Interactive Pill Segmented Switcher */}
                   <div
-                    className="grid grid-cols-2 gap-1 rounded-lg border border-white/[0.08] bg-[#10131A] p-1"
+                    className="grid grid-cols-2 gap-1 rounded-full border border-white/[0.08] bg-[#0B0B0D] p-1"
                     role="tablist"
                     aria-label="Metode masuk Telegram"
                   >
@@ -820,10 +755,10 @@ export function LoginPage() {
                       aria-selected={authTab === 'phone'}
                       onClick={() => void handleTabSwitch('phone')}
                       className={cn(
-                        'inline-flex h-9 items-center justify-center gap-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0',
+                        'inline-flex h-9 items-center justify-center gap-2 rounded-full text-xs font-medium transition-colors whitespace-nowrap shrink-0',
                         authTab === 'phone'
-                          ? 'bg-[#1B202C] text-white'
-                          : 'text-slate-400 hover:text-slate-200'
+                          ? 'bg-white text-black font-semibold'
+                          : 'text-[#8E8E93] hover:text-white'
                       )}
                     >
                       <Phone className="h-3.5 w-3.5" />
@@ -835,10 +770,10 @@ export function LoginPage() {
                       aria-selected={authTab === 'qr'}
                       onClick={() => void handleTabSwitch('qr')}
                       className={cn(
-                        'inline-flex h-9 items-center justify-center gap-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0',
+                        'inline-flex h-9 items-center justify-center gap-2 rounded-full text-xs font-medium transition-colors whitespace-nowrap shrink-0',
                         authTab === 'qr'
-                          ? 'bg-[#1B202C] text-white'
-                          : 'text-slate-400 hover:text-slate-200'
+                          ? 'bg-white text-black font-semibold'
+                          : 'text-[#8E8E93] hover:text-white'
                       )}
                     >
                       <QrCode className="h-3.5 w-3.5" />
@@ -849,13 +784,13 @@ export function LoginPage() {
                   {authTab === 'phone' ? (
                     <form
                       onSubmit={phoneForm.handleSubmit(handlePhoneSubmit)}
-                      className="space-y-5"
+                      className="space-y-4"
                       noValidate
                     >
                       <div>
                         <label
                           htmlFor="telegram-phone"
-                          className="mb-1.5 block text-xs font-medium text-slate-300"
+                          className="mb-1.5 block text-xs font-medium text-[#8E8E93]"
                         >
                           Nomor Telepon Telegram
                         </label>
@@ -864,10 +799,10 @@ export function LoginPage() {
                             aria-label="Kode negara"
                             value={countryCode}
                             onChange={(e) => setCountryCode(e.target.value)}
-                            className="h-11 w-[108px] shrink-0 rounded-lg border border-white/10 bg-[#10131A] px-2.5 font-mono text-xs text-[#F4F6FA] focus:border-sky-500"
+                            className="h-12 w-[104px] shrink-0 rounded-2xl border border-white/[0.08] bg-[#0B0B0D] px-3 font-mono text-xs text-white focus:border-[#0A84FF]"
                           >
                             {COUNTRY_CODES.map((c) => (
-                              <option key={c.label} value={c.code} className="bg-[#10131A]">
+                              <option key={c.label} value={c.code} className="bg-[#141416]">
                                 {c.label}
                               </option>
                             ))}
@@ -879,7 +814,7 @@ export function LoginPage() {
                             autoComplete="tel"
                             placeholder={countryCode ? '812 3456 7890' : '+6281234567890'}
                             {...phoneForm.register('localNumber')}
-                            className="h-11 min-w-0 flex-1 rounded-lg border border-white/10 bg-[#10131A] px-3.5 font-mono text-sm tabular-nums text-[#F4F6FA] placeholder:text-slate-600 focus:border-sky-500"
+                            className="h-12 min-w-0 flex-1 rounded-2xl border border-white/[0.08] bg-[#0B0B0D] px-4 font-mono text-sm tabular-nums text-white placeholder:text-[#636366] focus:border-[#0A84FF]"
                           />
                         </div>
                         {phoneForm.formState.errors.localNumber ? (
@@ -890,21 +825,21 @@ export function LoginPage() {
                           <p
                             className={cn(
                               'mt-1.5 flex items-center gap-1.5 text-xs',
-                              isPreviewPhoneValid ? 'text-emerald-400' : 'text-slate-400'
+                              isPreviewPhoneValid ? 'text-[#30D158]' : 'text-[#8E8E93]'
                             )}
                           >
                             {isPreviewPhoneValid ? (
                               <>
                                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                                 <span>
-                                  Format nomor valid:{' '}
+                                  Format valid:{' '}
                                   <span className="font-mono tabular-nums">{previewE164}</span>
                                 </span>
                               </>
                             ) : (
                               <span>
-                                Lanjutkan mengetik nomor tujuan ({' '}
-                                <span className="font-mono tabular-nums">{previewE164}</span> )
+                                Pratinjau:{' '}
+                                <span className="font-mono tabular-nums">{previewE164}</span>
                               </span>
                             )}
                           </p>
@@ -912,23 +847,20 @@ export function LoginPage() {
                       </div>
 
                       <div className="space-y-1">
-                        <label className="flex cursor-pointer items-center gap-2.5 text-xs text-slate-300 select-none">
+                        <label className="flex cursor-pointer items-center gap-2.5 text-xs text-[#E5E5EA] select-none">
                           <input
                             type="checkbox"
                             {...phoneForm.register('forceSMS')}
-                            className="h-4 w-4 rounded border-white/20 bg-[#10131A] accent-sky-500"
+                            className="h-4 w-4 rounded border-white/20 bg-[#0B0B0D] accent-white"
                           />
                           <span>Minta pengiriman kode melalui SMS (opsional)</span>
                         </label>
-                        <p className="pl-6 text-[11px] leading-relaxed text-slate-500">
-                          Catatan: Telegram memprioritaskan OTP melalui pesan resmi di aplikasi Telegram; opsi SMS bergantung pada kebijakan Telegram untuk nomor Anda.
-                        </p>
                       </div>
 
                       {serverError && (
                         <div
                           role="alert"
-                          className="rounded-lg border border-rose-500/35 bg-rose-500/[0.08] px-3.5 py-2.5 text-xs leading-relaxed text-rose-200"
+                          className="rounded-2xl border border-rose-500/35 bg-rose-500/[0.08] px-4 py-3 text-xs leading-relaxed text-rose-200"
                         >
                           {serverError}
                         </div>
@@ -938,9 +870,9 @@ export function LoginPage() {
                         type="submit"
                         disabled={phoneForm.formState.isSubmitting}
                         className={cn(
-                          'inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap',
+                          'inline-flex h-12 w-full items-center justify-center gap-2 rounded-full px-5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap',
                           apiReady
-                            ? 'bg-sky-500 text-[#04131E] hover:bg-sky-400'
+                            ? 'bg-white text-black hover:bg-white/90'
                             : 'border border-amber-400/35 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25'
                         )}
                       >
@@ -951,7 +883,7 @@ export function LoginPage() {
                           </>
                         ) : (
                           <>
-                            <Send className="h-4 w-4" />
+                            <Send className="h-3.5 w-3.5" />
                             <span>
                               {apiReady
                                 ? 'Kirim Kode Verifikasi'
@@ -960,59 +892,54 @@ export function LoginPage() {
                           </>
                         )}
                       </button>
-
-                      <p className="text-center text-xs text-slate-500">
-                        Kode OTP resmi dikirim langsung oleh akun layanan Telegram ke perangkat Anda.
-                      </p>
                     </form>
                   ) : (
-                    /* QR LOGIN TAB */
-                    <div className="space-y-5">
-                      <div className="flex flex-col items-center justify-center rounded-xl border border-white/[0.08] bg-[#10131A] p-6">
+                    <div className="space-y-4">
+                      <div className="flex flex-col items-center justify-center rounded-2xl border border-white/[0.08] bg-[#0B0B0D] p-6">
                         {qrLoading ? (
-                          <div className="flex h-[220px] w-[220px] flex-col items-center justify-center gap-3 text-slate-400">
-                            <Loader2 className="h-7 w-7 animate-spin text-sky-400" />
+                          <div className="flex h-[220px] w-[220px] flex-col items-center justify-center gap-3 text-[#8E8E93]">
+                            <Loader2 className="h-7 w-7 animate-spin text-white" />
                             <span className="text-xs">Membuat token QR MTProto...</span>
                           </div>
                         ) : qrDataUrl ? (
                           <div className="space-y-3 text-center">
-                            <div className="inline-block overflow-hidden rounded-lg bg-white p-2.5">
+                            <div className="inline-block overflow-hidden rounded-2xl bg-white p-2.5">
                               <img
                                 src={qrDataUrl}
                                 alt="Kode QR login Telegram"
                                 className="h-[200px] w-[200px] block"
                               />
                             </div>
-                            <p className="font-mono text-xs tabular-nums text-slate-400">
+                            <p className="font-mono text-xs tabular-nums text-[#8E8E93]">
                               Token diperbarui dalam {formatCountdown(qrExpiresAt)}
                             </p>
                           </div>
                         ) : (
                           <div className="flex h-[220px] w-full flex-col items-center justify-center gap-3 px-4 text-center">
-                            <QrCode className="h-9 w-9 text-slate-600" />
-                            <p className="max-w-xs text-xs leading-relaxed text-slate-400">
+                            <QrCode className="h-9 w-9 text-[#636366]" />
+                            <p className="max-w-xs text-xs leading-relaxed text-[#8E8E93]">
                               {qrError ||
                                 (apiReady
-                                  ? 'Klik tombol di bawah untuk menghasilkan kode QR login Telegram.'
+                                  ? 'Ketuk tombol di bawah untuk menghasilkan kode QR login Telegram.'
                                   : 'Setel TELEGRAM_API_ID & TELEGRAM_API_HASH pada environment server untuk menggunakan login QR.')}
                             </p>
                           </div>
                         )}
                       </div>
 
-                      <ol className="space-y-1.5 text-xs text-slate-400">
+                      <ol className="space-y-1 text-xs text-[#8E8E93]">
                         <li>1. Buka aplikasi Telegram di ponsel Anda.</li>
-                        <li>2. Masuk ke <span className="text-slate-200">Pengaturan → Perangkat → Tautkan Perangkat Desktop</span>.</li>
-                        <li>3. Arahkan kamera ke kode QR di atas untuk konfirmasi.</li>
+                        <li>2. Masuk ke <span className="text-white">Pengaturan → Perangkat → Tautkan Perangkat Desktop</span>.</li>
+                        <li>3. Arahkan kamera ke kode QR di atas.</li>
                       </ol>
 
                       <button
                         type="button"
                         disabled={qrLoading}
                         onClick={() => void handleStartQr()}
-                        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-white/10 px-4 text-sm font-medium text-slate-200 transition-colors hover:bg-white/[0.04] disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap"
+                        className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-white/[0.12] px-4 text-xs font-medium text-white transition-colors hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap"
                       >
-                        <RefreshCw className={cn('h-4 w-4', qrLoading && 'animate-spin')} />
+                        <RefreshCw className={cn('h-3.5 w-3.5', qrLoading && 'animate-spin')} />
                         <span>{qrDataUrl ? 'Muat Ulang Kode QR' : 'Buat Kode QR'}</span>
                       </button>
                     </div>
@@ -1020,7 +947,6 @@ export function LoginPage() {
                 </motion.div>
               )}
 
-              {/* STEP 2: OTP VERIFICATION */}
               {step === 'otp' && (
                 <motion.div
                   key="step-otp"
@@ -1028,7 +954,7 @@ export function LoginPage() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                  className="space-y-6"
+                  className="space-y-5"
                 >
                   <button
                     type="button"
@@ -1036,19 +962,19 @@ export function LoginPage() {
                       await cancelCurrentFlows();
                       setStep('phone');
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 transition-colors hover:text-white"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8E8E93] transition-colors hover:text-white"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
                     <span>Ganti nomor telepon</span>
                   </button>
 
                   <div>
-                    <h2 className="font-display text-2xl font-semibold tracking-tight text-white">
+                    <h2 className="font-display text-2xl font-bold tracking-tight text-white">
                       Masukkan Kode Verifikasi
                     </h2>
-                    <p className="mt-1.5 text-sm text-slate-400">
+                    <p className="mt-1 text-xs text-[#8E8E93]">
                       Kode dikirim ke{' '}
-                      <span className="font-mono text-slate-200 tabular-nums">{phoneMasked}</span>{' '}
+                      <span className="font-mono text-white tabular-nums">{phoneMasked}</span>{' '}
                       melalui {isCodeViaApp ? 'aplikasi Telegram' : 'SMS'}.
                     </p>
                   </div>
@@ -1062,8 +988,8 @@ export function LoginPage() {
                   >
                     <div className="space-y-3">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-slate-300">Kode OTP Telegram</span>
-                        <span className="font-mono tabular-nums text-slate-400">
+                        <span className="font-medium text-[#8E8E93]">Kode OTP Telegram</span>
+                        <span className="font-mono tabular-nums text-[#8E8E93]">
                           Berlaku {formatCountdown(flowExpiresAt)}
                         </span>
                       </div>
@@ -1102,7 +1028,7 @@ export function LoginPage() {
                             setOtpValue('');
                             setOtpLength((l) => (l === 5 ? 6 : 5));
                           }}
-                          className="text-xs text-slate-500 transition-colors hover:text-slate-300"
+                          className="text-xs text-[#8E8E93] transition-colors hover:text-white"
                         >
                           {otpLength === 5 ? 'Menerima kode 6 digit?' : 'Kembali ke kode 5 digit'}
                         </button>
@@ -1112,7 +1038,7 @@ export function LoginPage() {
                     {otpError && (
                       <div
                         role="alert"
-                        className="rounded-lg border border-rose-500/30 bg-rose-500/[0.08] px-3.5 py-2.5 text-xs text-rose-200"
+                        className="rounded-2xl border border-rose-500/30 bg-rose-500/[0.08] px-4 py-3 text-xs text-rose-200"
                       >
                         {otpError}
                       </div>
@@ -1121,7 +1047,7 @@ export function LoginPage() {
                     <button
                       type="submit"
                       disabled={otpBusy || otpValue.length < 4}
-                      className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-sky-500 px-5 text-sm font-semibold text-[#04131E] transition-colors hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap"
+                      className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white px-5 text-xs font-semibold text-black transition-colors hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap"
                     >
                       {otpBusy ? (
                         <>
@@ -1133,12 +1059,12 @@ export function LoginPage() {
                       )}
                     </button>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-slate-400">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#8E8E93]">
                       <button
                         type="button"
                         disabled={resendCooldown > 0 || resendBusy}
                         onClick={() => void handleResendCode(false)}
-                        className="font-medium text-sky-400 transition-colors hover:text-sky-300 disabled:cursor-not-allowed disabled:text-slate-600"
+                        className="font-medium text-white transition-colors hover:underline disabled:cursor-not-allowed disabled:text-[#636366]"
                       >
                         {resendCooldown > 0
                           ? `Kirim ulang (${resendCooldown}d)`
@@ -1148,7 +1074,7 @@ export function LoginPage() {
                         type="button"
                         disabled={resendCooldown > 0 || resendBusy}
                         onClick={() => void handleResendCode(true)}
-                        className="text-slate-400 transition-colors hover:text-white disabled:cursor-not-allowed disabled:text-slate-600"
+                        className="text-[#8E8E93] transition-colors hover:text-white disabled:cursor-not-allowed disabled:text-[#636366]"
                       >
                         Coba via SMS
                       </button>
@@ -1157,7 +1083,6 @@ export function LoginPage() {
                 </motion.div>
               )}
 
-              {/* STEP 3: 2FA CLOUD PASSWORD */}
               {step === 'password' && (
                 <motion.div
                   key="step-password"
@@ -1165,7 +1090,7 @@ export function LoginPage() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                  className="space-y-6"
+                  className="space-y-5"
                 >
                   <button
                     type="button"
@@ -1173,38 +1098,38 @@ export function LoginPage() {
                       await cancelCurrentFlows();
                       setStep('phone');
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 transition-colors hover:text-white"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8E8E93] transition-colors hover:text-white"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
                     <span>Batalkan &amp; mulai ulang</span>
                   </button>
 
                   <div>
-                    <h2 className="font-display text-2xl font-semibold tracking-tight text-white">
+                    <h2 className="font-display text-2xl font-bold tracking-tight text-white">
                       Verifikasi 2 Langkah (2FA)
                     </h2>
-                    <p className="mt-1.5 text-sm text-slate-400">
+                    <p className="mt-1 text-xs text-[#8E8E93]">
                       Akun Telegram Anda dilindungi kata sandi cloud. Verifikasi dilakukan dengan protokol SRP Telegram.
                     </p>
                   </div>
 
                   <form
                     onSubmit={passwordForm.handleSubmit(handlePasswordSubmit)}
-                    className="space-y-5"
+                    className="space-y-4"
                   >
                     <div>
                       <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
-                        <label htmlFor="telegram-2fa" className="font-medium text-slate-300">
+                        <label htmlFor="telegram-2fa" className="font-medium text-[#8E8E93]">
                           Kata Sandi Cloud Telegram
                         </label>
                         {passwordHint && (
-                          <span className="truncate text-slate-400">
-                            Petunjuk: <span className="text-slate-200">{passwordHint}</span>
+                          <span className="truncate text-[#8E8E93]">
+                            Petunjuk: <span className="text-white">{passwordHint}</span>
                           </span>
                         )}
                       </div>
                       <div className="relative">
-                        <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                        <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#636366]" />
                         <input
                           id="telegram-2fa"
                           type={showPassword ? 'text' : 'password'}
@@ -1212,12 +1137,12 @@ export function LoginPage() {
                           autoComplete="current-password"
                           placeholder="Masukkan kata sandi 2FA"
                           {...passwordForm.register('password')}
-                          className="h-11 w-full rounded-lg border border-white/10 bg-[#10131A] pl-10 pr-10 text-sm text-[#F4F6FA] placeholder:text-slate-600 focus:border-sky-500"
+                          className="h-12 w-full rounded-2xl border border-white/[0.08] bg-[#0B0B0D] pl-10 pr-10 text-sm text-white placeholder:text-[#636366] focus:border-[#0A84FF]"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword((v) => !v)}
-                          className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-slate-500 hover:text-slate-200"
+                          className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#8E8E93] hover:text-white"
                           aria-label={showPassword ? 'Sembunyikan sandi' : 'Tampilkan sandi'}
                         >
                           {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -1233,7 +1158,7 @@ export function LoginPage() {
                     {serverError && (
                       <div
                         role="alert"
-                        className="rounded-lg border border-rose-500/30 bg-rose-500/[0.08] px-3.5 py-2.5 text-xs text-rose-200"
+                        className="rounded-2xl border border-rose-500/30 bg-rose-500/[0.08] px-4 py-3 text-xs text-rose-200"
                       >
                         {serverError}
                       </div>
@@ -1242,7 +1167,7 @@ export function LoginPage() {
                     <button
                       type="submit"
                       disabled={passwordForm.formState.isSubmitting}
-                      className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-sky-500 px-5 text-sm font-semibold text-[#04131E] transition-colors hover:bg-sky-400 disabled:opacity-50 whitespace-nowrap"
+                      className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white px-5 text-xs font-semibold text-black transition-colors hover:bg-white/90 disabled:opacity-50 whitespace-nowrap"
                     >
                       {passwordForm.formState.isSubmitting ? (
                         <>
@@ -1257,7 +1182,6 @@ export function LoginPage() {
                 </motion.div>
               )}
 
-              {/* STEP 4: TARGET_CHANNEL_ID SETUP (mirrors scripts/login.ts) */}
               {step === 'channel' && (
                 <motion.div
                   key="step-channel"
@@ -1265,13 +1189,13 @@ export function LoginPage() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                  className="space-y-6"
+                  className="space-y-5"
                 >
-                  <div className="flex items-start gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4">
-                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
+                  <div className="flex items-start gap-3 rounded-2xl border border-[#30D158]/30 bg-[#30D158]/[0.08] p-4">
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#30D158]" />
                     <div className="min-w-0 text-xs">
-                      <p className="font-semibold text-emerald-200">Login Telegram Berhasil</p>
-                      <p className="mt-0.5 text-emerald-200/80">
+                      <p className="font-semibold text-white">Login Telegram Berhasil</p>
+                      <p className="mt-0.5 text-[#E5E5EA]">
                         Terhubung sebagai{' '}
                         <span className="font-medium text-white">
                           {[activeUser?.firstName, activeUser?.lastName].filter(Boolean).join(' ') ||
@@ -1283,23 +1207,23 @@ export function LoginPage() {
                   </div>
 
                   <div>
-                    <h2 className="font-display text-2xl font-semibold tracking-tight text-white">
+                    <h2 className="font-display text-2xl font-bold tracking-tight text-white">
                       Konfigurasi Target Channel
                     </h2>
-                    <p className="mt-1.5 text-sm text-slate-400">
+                    <p className="mt-1 text-xs text-[#8E8E93]">
                       Setiap video hasil ekstraksi HLS wajib dikirim ke{' '}
-                      <code className="font-mono text-xs text-slate-300">TARGET_CHANNEL_ID</code>. Pastikan akun Anda sudah menjadi admin di channel tujuan.
+                      <code className="font-mono text-white">TARGET_CHANNEL_ID</code>.
                     </p>
                   </div>
 
                   <form
                     onSubmit={channelForm.handleSubmit(handleSaveChannel)}
-                    className="space-y-5"
+                    className="space-y-4"
                   >
                     <div>
                       <label
                         htmlFor="target-channel-input"
-                        className="mb-1.5 block text-xs font-medium text-slate-300"
+                        className="mb-1.5 block text-xs font-medium text-[#8E8E93]"
                       >
                         TARGET_CHANNEL_ID
                       </label>
@@ -1308,7 +1232,7 @@ export function LoginPage() {
                         type="text"
                         placeholder="@namachannel atau -1001234567890"
                         {...channelForm.register('targetChannelId')}
-                        className="h-11 w-full rounded-lg border border-white/10 bg-[#10131A] px-3.5 font-mono text-sm text-[#F4F6FA] placeholder:font-sans placeholder:text-slate-600 focus:border-sky-500"
+                        className="h-12 w-full rounded-2xl border border-white/[0.08] bg-[#0B0B0D] px-4 font-mono text-sm text-white placeholder:font-sans placeholder:text-[#636366] focus:border-[#0A84FF]"
                       />
                       {channelForm.formState.errors.targetChannelId && (
                         <p className="mt-1.5 text-xs text-rose-400">
@@ -1321,7 +1245,7 @@ export function LoginPage() {
                       <button
                         type="submit"
                         disabled={channelForm.formState.isSubmitting}
-                        className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-sky-500 px-5 text-sm font-semibold text-[#04131E] transition-colors hover:bg-sky-400 disabled:opacity-50 whitespace-nowrap"
+                        className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-white px-5 text-xs font-semibold text-black transition-colors hover:bg-white/90 disabled:opacity-50 whitespace-nowrap"
                       >
                         {channelForm.formState.isSubmitting && (
                           <Loader2 className="h-4 w-4 animate-spin" />
@@ -1331,7 +1255,7 @@ export function LoginPage() {
                       <button
                         type="button"
                         onClick={() => navigate('/dashboard')}
-                        className="inline-flex h-11 items-center justify-center rounded-lg border border-white/10 px-4 text-sm font-medium text-slate-300 transition-colors hover:bg-white/[0.04] hover:text-white whitespace-nowrap shrink-0"
+                        className="inline-flex h-12 items-center justify-center rounded-full border border-white/[0.12] px-5 text-xs font-medium text-white transition-colors hover:bg-white/[0.06] whitespace-nowrap shrink-0"
                       >
                         Lewati
                       </button>
@@ -1341,14 +1265,8 @@ export function LoginPage() {
               )}
             </AnimatePresence>
           )}
-        </div>
-
-        {/* Quiet Footer */}
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] px-6 py-4 text-xs text-slate-500 sm:px-10">
-          <span>Sesi MTProto &amp; API Hash diproses hanya di server</span>
-          <span className="font-mono">/api/auth/login</span>
-        </footer>
-      </section>
-    </div>
+        </section>
+      </div>
+    </AppShell>
   );
 }

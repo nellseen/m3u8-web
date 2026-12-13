@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { AppShell } from '../components/AppShell';
 import { useAuth } from '../context/AuthContext';
 import { api, ApiError } from '../lib/api';
+import { cn } from '../lib/utils';
 
 const channelSchema = z.object({
   targetChannelId: z
@@ -117,113 +118,186 @@ export function SettingsPage() {
           <button
             type="button"
             onClick={() => openUnlockModal()}
-            className="inline-flex h-9 items-center gap-2 rounded-lg border border-white/10 px-3.5 text-xs font-medium text-slate-200 transition-colors hover:bg-white/[0.04] whitespace-nowrap shrink-0"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-black transition-colors hover:bg-white/90 whitespace-nowrap shrink-0"
           >
             <KeyRound className="h-3.5 w-3.5" />
-            <span>Buka Akses Operator</span>
+            <span>Buka Akses</span>
           </button>
         ) : undefined
       }
     >
-      <div className="space-y-8">
-        <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-            Channel &amp; Sesi Telegram
-          </h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-slate-400">
-            <span>Kelola tujuan pengiriman video dan status autentikasi MTProto</span>
-            <span aria-hidden="true">·</span>
-            <span className={operatorToken ? 'text-emerald-400' : 'text-amber-400'}>
-              {operatorToken ? 'Operator terverifikasi' : 'Mode baca (verifikasi diperlukan untuk menyimpan)'}
-            </span>
-          </p>
-        </div>
-
-        {/* Target Channel Form */}
-        <section className="rounded-xl border border-white/[0.08] bg-[#10131A] p-6">
-          <h2 className="font-display text-base font-semibold text-white">
-            Target Channel Pengiriman Video
-          </h2>
-          <p className="mt-1 text-xs leading-relaxed text-slate-400">
-            Sesuai langkah akhir <code className="font-mono text-slate-300">scripts/login.ts</code>,
-            setiap video yang selesai diremux dikirim ke channel ini. Pastikan akun userbot sudah menjadi admin dengan izin mengirim media.
-          </p>
-
-          <form onSubmit={handleSubmit(onSaveChannel)} className="mt-5 max-w-lg space-y-4">
+      <div className="space-y-4">
+        {/* Header Card */}
+        <section className="rounded-[24px] border border-white/[0.06] bg-[#141416] p-5 sm:p-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
-              <label htmlFor="settings-channel" className="mb-1.5 block text-xs font-medium text-slate-300">
-                TARGET_CHANNEL_ID
-              </label>
-              <input
-                id="settings-channel"
-                type="text"
-                placeholder="@namachannel atau -1001234567890"
-                {...register('targetChannelId')}
-                className="h-11 w-full rounded-lg border border-white/10 bg-[#090B0F] px-3.5 font-mono text-sm text-white placeholder:font-sans placeholder:text-slate-600 focus:border-sky-500"
-              />
-              {errors.targetChannelId && (
-                <p className="mt-1.5 text-xs text-rose-400">{errors.targetChannelId.message}</p>
-              )}
+              <p className="text-xs font-medium text-[#8E8E93]">Pengaturan Runtime</p>
+              <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                Channel &amp; Sesi Telegram
+              </h1>
             </div>
-
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-sky-500 px-4 text-sm font-semibold text-[#04131E] transition-colors hover:bg-sky-400 disabled:opacity-60 whitespace-nowrap"
-            >
-              {isSubmitting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Save className="h-4 w-4" />
+            <span
+              className={cn(
+                'font-mono text-xs font-semibold',
+                operatorToken ? 'text-[#30D158]' : 'text-amber-400'
               )}
-              <span>Simpan Target Channel</span>
-            </button>
-          </form>
+            >
+              {operatorToken ? 'Operator aktif' : 'Mode baca'}
+            </span>
+          </div>
         </section>
 
-        {/* Active Session & Environment Config */}
-        <section className="rounded-xl border border-white/[0.08] bg-[#10131A] divide-y divide-white/[0.07]">
-          <div className="px-6 py-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          {/* Target Channel Form */}
+          <section className="rounded-[24px] border border-white/[0.06] bg-[#141416] p-5 sm:p-6 lg:col-span-6">
+            <h2 className="font-display text-lg font-semibold text-white">
+              Target Channel Pengiriman
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-[#8E8E93]">
+              Setiap video hasil remux dikirim otomatis ke channel ini. Pastikan akun userbot
+              sudah menjadi admin dengan izin mengirim media.
+            </p>
+
+            <form onSubmit={handleSubmit(onSaveChannel)} className="mt-5 space-y-4">
+              <div>
+                <label htmlFor="settings-channel" className="mb-1.5 block text-xs font-medium text-[#8E8E93]">
+                  TARGET_CHANNEL_ID
+                </label>
+                <input
+                  id="settings-channel"
+                  type="text"
+                  placeholder="@namachannel atau -1001234567890"
+                  {...register('targetChannelId')}
+                  className="h-12 w-full rounded-2xl border border-white/[0.08] bg-[#0B0B0D] px-4 font-mono text-sm text-white placeholder:font-sans placeholder:text-[#636366] focus:border-[#0A84FF]"
+                />
+                {errors.targetChannelId && (
+                  <p className="mt-1.5 text-xs text-rose-400">{errors.targetChannelId.message}</p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white px-5 text-xs font-semibold text-black transition-colors hover:bg-white/90 disabled:opacity-60 whitespace-nowrap sm:w-auto"
+              >
+                {isSubmitting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                <span>Simpan Target Channel</span>
+              </button>
+            </form>
+          </section>
+
+          {/* Session Actions */}
+          <section className="rounded-[24px] border border-white/[0.06] bg-[#141416] p-5 sm:p-6 space-y-4 lg:col-span-6">
+            <h2 className="font-display text-lg font-semibold text-white">Manajemen Sesi</h2>
+            {isAuthenticated ? (
+              <>
+                <p className="text-xs leading-relaxed text-[#8E8E93]">
+                  Sesi aktif sebagai{' '}
+                  <span className="font-mono text-white">
+                    {user?.username ? `@${user.username}` : user?.firstName || user?.id}
+                  </span>
+                  .
+                </p>
+
+                <label className="flex cursor-pointer items-center gap-2.5 text-xs text-[#8E8E93] select-none">
+                  <input
+                    type="checkbox"
+                    checked={revokeTelegram}
+                    onChange={(e) => setRevokeTelegram(e.target.checked)}
+                    className="h-4 w-4 rounded border-white/20 bg-[#0B0B0D] accent-white"
+                  />
+                  <span>Cabut otorisasi perangkat juga di server Telegram (auth.LogOut)</span>
+                </label>
+
+                <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={handleReconnect}
+                    disabled={reconnecting}
+                    className="inline-flex h-11 items-center gap-2 rounded-full border border-white/[0.12] px-4 text-xs font-medium text-white transition-colors hover:bg-white/[0.06] disabled:opacity-50 whitespace-nowrap"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${reconnecting ? 'animate-spin' : ''}`} />
+                    <span>Periksa Koneksi</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    disabled={loggingOut}
+                    className="inline-flex h-11 items-center gap-2 rounded-full border border-rose-500/35 bg-rose-500/10 px-4 text-xs font-medium text-rose-300 transition-colors hover:bg-rose-500/20 disabled:opacity-50 whitespace-nowrap"
+                  >
+                    {loggingOut ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <LogOut className="h-3.5 w-3.5" />
+                    )}
+                    <span>Putus Sesi Telegram</span>
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="flex flex-col items-start justify-between gap-4 pt-1">
+                <p className="text-xs leading-relaxed text-[#8E8E93]">
+                  Belum ada akun Telegram yang terhubung pada sesi server ini.
+                </p>
+                <Link
+                  to="/login"
+                  className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-xs font-semibold text-black transition-colors hover:bg-white/90 whitespace-nowrap"
+                >
+                  <LogIn className="h-3.5 w-3.5" />
+                  <span>Masuk di /login</span>
+                </Link>
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* Read-Only Runtime Details */}
+        <section className="rounded-[24px] border border-white/[0.06] bg-[#141416] divide-y divide-white/[0.06]">
+          <div className="p-5 sm:px-6">
             <h2 className="font-display text-base font-semibold text-white">
               Konfigurasi Server (Read-Only)
             </h2>
-            <p className="text-xs text-slate-400">
-              Rahasia API dikelola di environment server (<code className="font-mono">Settings → Secrets</code> / <code className="font-mono">.env</code>) dan tidak pernah dikirim ke browser.
+            <p className="mt-0.5 text-xs text-[#8E8E93]">
+              Rahasia API dikelola di environment server (<code className="font-mono">Settings → Secrets</code>).
             </p>
           </div>
 
           <dl className="divide-y divide-white/[0.06] text-xs sm:text-sm">
-            <div className="flex items-center justify-between gap-4 px-6 py-3.5">
-              <dt className="text-slate-400">TELEGRAM_API_ID / HASH</dt>
-              <dd className="font-mono text-slate-200">
+            <div className="flex items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
+              <dt className="text-[#8E8E93]">TELEGRAM_API_ID / HASH</dt>
+              <dd className="font-mono text-white">
                 {authState?.apiConfigured
                   ? `Terkonfigurasi (${authState.apiIdHint || '••••'})`
                   : 'Belum disetel'}
               </dd>
             </div>
-            <div className="flex items-center justify-between gap-4 px-6 py-3.5">
-              <dt className="text-slate-400">Akun Telegram Aktif</dt>
-              <dd className="font-mono text-slate-200">
+            <div className="flex items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
+              <dt className="text-[#8E8E93]">Akun Telegram Aktif</dt>
+              <dd className="font-mono text-white">
                 {isAuthenticated && user
                   ? `${user.username ? `@${user.username}` : user.firstName || user.id}${user.phoneMasked ? ` · ${user.phoneMasked}` : ''}`
                   : 'Tidak ada sesi aktif'}
               </dd>
             </div>
-            <div className="flex items-center justify-between gap-4 px-6 py-3.5">
-              <dt className="text-slate-400">Batas Konkurensi Worker</dt>
-              <dd className="font-mono tabular-nums text-slate-200">
+            <div className="flex items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
+              <dt className="text-[#8E8E93]">Batas Konkurensi Worker</dt>
+              <dd className="font-mono tabular-nums text-white">
                 {authState?.runtime.maxConcurrentJobs ?? 2} tugas paralel
               </dd>
             </div>
-            <div className="flex items-center justify-between gap-4 px-6 py-3.5">
-              <dt className="text-slate-400">Batas Waktu Unduhan</dt>
-              <dd className="font-mono tabular-nums text-slate-200">
+            <div className="flex items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
+              <dt className="text-[#8E8E93]">Batas Waktu Unduhan</dt>
+              <dd className="font-mono tabular-nums text-white">
                 {authState?.runtime.downloadTimeoutSeconds ?? 900} detik
               </dd>
             </div>
-            <div className="flex items-center justify-between gap-4 px-6 py-3.5">
-              <dt className="text-slate-400">Auto-Download</dt>
-              <dd className="text-slate-200">
+            <div className="flex items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
+              <dt className="text-[#8E8E93]">Auto-Download</dt>
+              <dd className="text-white">
                 {[
                   authState?.runtime.autoDownloadSavedMessages ? 'Saved Messages' : null,
                   authState?.runtime.autoDownloadPrivate ? 'Private' : null,
@@ -234,62 +308,6 @@ export function SettingsPage() {
               </dd>
             </div>
           </dl>
-        </section>
-
-        {/* Session Actions */}
-        <section className="rounded-xl border border-white/[0.08] bg-[#10131A] p-6 space-y-4">
-          <h2 className="font-display text-base font-semibold text-white">Manajemen Sesi</h2>
-          {isAuthenticated ? (
-            <>
-              <label className="flex cursor-pointer items-center gap-2.5 text-xs text-slate-400 select-none">
-                <input
-                  type="checkbox"
-                  checked={revokeTelegram}
-                  onChange={(e) => setRevokeTelegram(e.target.checked)}
-                  className="h-4 w-4 rounded border-white/20 bg-[#090B0F] accent-rose-500"
-                />
-                <span>Cabut otorisasi perangkat juga di server Telegram (auth.LogOut)</span>
-              </label>
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={handleReconnect}
-                  disabled={reconnecting}
-                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-white/10 px-4 text-xs font-medium text-slate-200 transition-colors hover:bg-white/[0.04] disabled:opacity-50 whitespace-nowrap"
-                >
-                  <RefreshCw className={`h-3.5 w-3.5 ${reconnecting ? 'animate-spin' : ''}`} />
-                  <span>Periksa Koneksi</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  disabled={loggingOut}
-                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-rose-500/35 bg-rose-500/10 px-4 text-xs font-medium text-rose-300 transition-colors hover:bg-rose-500/20 disabled:opacity-50 whitespace-nowrap"
-                >
-                  {loggingOut ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <LogOut className="h-3.5 w-3.5" />
-                  )}
-                  <span>Putus Sesi Telegram</span>
-                </button>
-              </div>
-            </>
-          ) : (
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <p className="text-xs text-slate-400">
-                Belum ada akun Telegram yang terhubung pada sesi server ini.
-              </p>
-              <Link
-                to="/login"
-                className="inline-flex h-10 items-center gap-2 rounded-lg bg-sky-500 px-4 text-xs font-semibold text-[#04131E] transition-colors hover:bg-sky-400 whitespace-nowrap"
-              >
-                <LogIn className="h-3.5 w-3.5" />
-                <span>Masuk di /login</span>
-              </Link>
-            </div>
-          )}
         </section>
       </div>
     </AppShell>
